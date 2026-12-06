@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import LOGO from "../logo.js";
 
@@ -18,7 +18,8 @@ function WheelPic({ food }) {
   return <img src={food.img} alt={food.name} onError={() => setBroken(true)} />;
 }
 
-const INTERVAL = 1800; // ms between slides
+const INTERVAL = 1650; // ms between slides
+const HOLD = 500;     // ms the wheel waits after a touch before it starts turning again
 
 export default function Welcome() {
   const menuLink = "/";
@@ -29,19 +30,33 @@ export default function Welcome() {
 
   // `tick` keeps increasing so the wheel always spins forward (no rewind at the end)
   const [tick, setTick] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false); // a real mouse is resting on the wheel
+  const [holding, setHolding] = useState(false);   // a finger just touched it: wait a moment, then carry on
   const [leaving, setLeaving] = useState(false); // true while the "View menu" animation plays
   const [origin, setOrigin] = useState({ x: "50%", y: "90%" });
+  const holdTimer = useRef(null);
   const active = tick % n;
 
   useEffect(() => {
-    if (paused || leaving) return;
+    if (hovering || holding || leaving) return;
     const id = setInterval(() => setTick((t) => t + 1), INTERVAL);
     return () => clearInterval(id);
-  }, [paused, leaving]);
+  }, [hovering, holding, leaving]);
 
-  // Tapping an item brings it to the center (spinning forward)
-  const goTo = (i) => setTick((t) => t + ((i - (t % n) + n) % n));
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+
+  // Pause for a moment, then let the wheel start moving again by itself.
+  const holdFor = (ms) => {
+    setHolding(true);
+    clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => setHolding(false), ms);
+  };
+
+  // Tapping an item brings it to the center (spinning forward), then the wheel carries on after a short wait
+  const goTo = (i) => {
+    setTick((t) => t + ((i - (t % n) + n) % n));
+    holdFor(HOLD);
+  };
 
   // "View menu": the wheel flies away, the text slides out, and a cream circle grows from the
   // button until it fills the screen; then we open the menu, which fades in on the same cream.
@@ -71,10 +86,13 @@ export default function Welcome() {
         <img src={LOGO} alt="Chente" className="welcome-logo-img" />
       </header>
 
+      {/* Only a real mouse pauses the wheel while it hovers. A phone treats a tap as a hover that
+          never ends, which is what used to freeze it; a touch just waits a moment instead. */}
       <div
         className="welcome-stage"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
+        onPointerDown={(e) => e.pointerType !== "mouse" && holdFor(HOLD)}
       >
         {/* Name + description of the item that is currently in the center */}
         <div className="welcome-info" aria-live="polite">
@@ -102,7 +120,7 @@ export default function Welcome() {
           </div>
         </div>
       </div>
-      
+
       <div className="welcome-cta">
         <Link to={menuLink} onClick={openMenu}>View menu</Link>
       </div>
