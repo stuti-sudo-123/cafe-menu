@@ -796,7 +796,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   transition: opacity 0.5s ease;
-  width: min(45%, 175px);     
+  width: min(45%, 195px);     
 }
 /* rating on popular cards */
 .popular-card-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -881,4 +881,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .popular-card:focus-visible {
   outline: 2px solid var(--card-fg);          /* ring for keyboard users only */
   outline-offset: 3px;
+}
+.welcome-info,
+.welcome-wrap {
+  translate: 0 -28px;     /* moves both up together; raise to 40px for more */
 }
