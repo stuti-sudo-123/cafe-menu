@@ -408,8 +408,11 @@ export default function Menu() {
       const marks = Array.from(document.querySelectorAll("[data-spy]")).filter((el) => el.getClientRects().length > 0);
       if (!marks.length) return;
       const line = navH + 24;
-      // every heading, Moments included, switches the page colour when it reaches just under the sticky bar
-      const lineFor = () => line;
+      // every heading, Moments included, switches the page colour as soon as it rises into the
+      // upper-middle of the screen (about 60% down), so the colour is already changing while the
+      // heading is still clearly visible. Raise TRIGGER (e.g. 0.75) for earlier, lower it for later.
+      const TRIGGER = 0.6;
+      const lineFor = () => Math.max(line + 40, window.innerHeight * TRIGGER);
       let current = marks[0];
       for (const el of marks) {
         if (el.getBoundingClientRect().top <= lineFor(el)) current = el;
@@ -418,7 +421,7 @@ export default function Menu() {
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
         current = marks[marks.length - 1]; // very bottom of the page = last section
       }
-      setNeutral(marks[0].getBoundingClientRect().top > line);
+      setNeutral(marks[0].getBoundingClientRect().top > lineFor(marks[0]));
       const isMoments = current.dataset.part === "moments";
       setInMoments(isMoments);
       if (!isMoments) {
@@ -620,7 +623,7 @@ export default function Menu() {
       {/* the race strip and GST note close the page, after the photos */}
       {!q && activePart && (
         <footer className="menu-foot">
-          <img src="/images/race-strip.png" alt="" loading="lazy" />
+          <img src="/images/chente/race-strip.png" alt="" loading="lazy" />
           <p>All prices are exclusive of applicable GST.</p>
         </footer>
       )}

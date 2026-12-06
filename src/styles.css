@@ -671,3 +671,22 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 @media (prefers-reduced-motion: reduce) {
   .welcome, :root { transition: none; }
 }
+.popular-card {
+  overflow: hidden;                 /* anything beyond the card edge is clipped */
+}
+
+.popular-card-img {
+  transform: scale(1.7);            /* bigger food, same card; try 1.5 to 2 */
+  transform-origin: center 50%;
+}
+
+/* keep the name and price above the enlarged picture */
+.popular-card strong,
+.popular-card-row {
+  position: relative;
+  z-index: 1;
+}
+
+.popular-card-emoji {
+  transform: scale(1.5);             /* the placeholder emoji grows the same way */
+}
