@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
+import LOGO from "../logo.js";
 
 const PARTS = [
   { id: "beverages", label: "Beverages" },
   { id: "food", label: "Food" },
+  { id: "desserts", label: "Desserts" },
+  { id: "strawberry", label: "Strawberry" },
 ];
 
 const BLANK = {
@@ -15,6 +18,9 @@ const BLANK = {
   description: "",
   story: "",
   price: "",
+  price_text: "",
+  jain: false,
+  spicy: false,
   premium: false,
   available: true,
   popular: false,
@@ -44,7 +50,7 @@ function Login() {
 
   return (
     <div className="admin-login">
-      <img src="/images/logo-red.png" alt="Lower Ground Coffee" className="auth-logo-img" />
+      <img src={LOGO} alt="Chente" className="auth-logo-img" />
       <h2>Menu admin</h2>
       <form onSubmit={submit}>
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -111,6 +117,9 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
       <label>Price (₹)</label>
       <input type="number" min="0" step="1" value={f.price} onChange={(e) => set("price", e.target.value)} required />
 
+      <label>Price text (optional): for two prices, e.g. 160 / 170 (hot / iced)</label>
+      <input value={f.price_text} onChange={(e) => set("price_text", e.target.value)} maxLength={20} />
+
       <div className="check-row">
         <label>
           <input type="checkbox" checked={f.premium} onChange={(e) => set("premium", e.target.checked)} />
@@ -119,6 +128,14 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
         <label>
           <input type="checkbox" checked={f.available} onChange={(e) => set("available", e.target.checked)} />
           Available
+        </label>
+        <label>
+          <input type="checkbox" checked={f.jain} onChange={(e) => set("jain", e.target.checked)} />
+          Available in Jain
+        </label>
+        <label>
+          <input type="checkbox" checked={f.spicy} onChange={(e) => set("spicy", e.target.checked)} />
+          Spicy
         </label>
       </div>
 
@@ -471,6 +488,9 @@ export default function Admin() {
       description: f.description.trim(),
       story: f.story.trim(),
       price: Number(f.price),
+      price_text: f.price_text.trim() || null,
+      jain: f.jain,
+      spicy: f.spicy,
       premium: f.premium,
       available: f.available,
       popular: f.popular,
@@ -527,6 +547,9 @@ export default function Admin() {
     description: r.description || "",
     story: r.story || "",
     price: r.price,
+    price_text: r.price_text || "",
+    jain: !!r.jain,
+    spicy: !!r.spicy,
     premium: !!r.premium,
     available: r.available !== false,
     popular: !!r.popular,
@@ -604,7 +627,7 @@ export default function Admin() {
                           <div className="admin-item-text">
                             <strong>{r.name}</strong>
                             <span className="admin-item-meta">
-                              ₹{r.price}
+                              ₹{r.price_text || r.price}
                               {r.grp ? ` · ${r.grp}` : ""}
                               {r.premium ? " · ★ Chef's Choice" : ""}
                               {r.popular ? " · Popular pick" : ""}

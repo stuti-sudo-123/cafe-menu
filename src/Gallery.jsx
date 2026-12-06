@@ -65,7 +65,7 @@ export default function Gallery() {
   return (
     <section className="moments" data-spy data-part="moments" data-cat="moments" hidden={ok.length === 0}>
       <h2 className="moments-title">Moments</h2>
-      <p className="moments-sub">a little peek inside Lower Ground</p>
+      <p className="moments-sub">a little peek inside chente</p>
 
       <div className="moments-wall" ref={wall}>
         {photos.map((p, i) => (

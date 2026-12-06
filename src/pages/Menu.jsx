@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
+import LOGO from "../logo.js";
 import Gallery from "../Gallery.jsx";
 
 const rupee = (n) => `₹${n}`;
@@ -9,28 +10,43 @@ const rupee = (n) => `₹${n}`;
 const SECTION_META = [
   { id: "beverages", label: "Beverages" },
   { id: "food", label: "Food" },
+  { id: "desserts", label: "Desserts" },
+  { id: "strawberry", label: "Strawberry" },
 ];
+
+// A picture shown under a part's title (the strawberry art for the Strawberry menu).
+const PART_ART = { strawberry: "/images/chente/strawberries.png" };
+
+// The tortoise and hare shown in the highlighted "Chente Specials" boxes.
+const SPECIAL_ART = "/images/chente/tortoise-hare.png";
+// matches "Chente Specials" or "Specials", but not "Strawberry Specials" or "Ube Specials"
+const isSpecial = (label) => /^(chente'?s?\s+)?specials?$/i.test(label.trim());
+
+// Placeholder face for a dish that has no photo yet.
+const EMOJI = { beverages: "☕", food: "🍽️", desserts: "🍰", strawberry: "🍓" };
+const emojiFor = (section) => EMOJI[section] || "🍽️";
 
 // Small notes that aren't dishes. Keys: slug of the category / exact group name.
 const CATEGORY_NOTES = {
-  coffee: "Add-ons for ₹30: vanilla, caramel, hazelnut, irish, mocha, biscoff, nutella, blueberry, coconut.",
+  coffee: "Where a coffee has two prices, the first is hot and the second is iced. Almond or oat milk is +₹60.",
 };
 const GROUP_NOTES = {
-  Tonic: "Choose ginger ale, Red Bull or tonic.",
+  Frappe: "Add a flavour for ₹40: vanilla, hazelnut, caramel, irish or mocha.",
+  Croissant: "Choose chopped or whole.",
+  "Manual Brew": "Hot or iced.",
 };
 
 // Colour worlds: the whole page changes colour with the category on screen, like the welcome page.
 // Set to false to go back to the plain cream menu.
 const COLOUR_WORLDS = true;
-const NEUTRAL = { bg: "#faf6f0", fg: "#3a2210", gold: "#b8860b" };
-// The photo wall ("Moments") gets its own colour: deep navy, so the polaroids and gold tape glow.
-const MOMENTS = { bg: "#22304a", fg: "#f7efe2", gold: "#f2c15b" };
-// Which colour each category gets (keys from popularThemes.js). Others are picked in turn.
-const CATEGORY_THEMES = {
-  coffee: "coffee", brews: "olive", "barista-specials": "tomato", "cold-drinks": "matcha",
-  "tea-chocolate": "sand", desserts: "orange",
-  starters: "olive", toasts: "sand", sandwiches: "orange", "pasta-bowls": "matcha", pizzeria: "tomato",
-};
+const NEUTRAL = { bg: "#fffffd", fg: "#456242", gold: "#6f9b65" };
+// The photo wall ("Moments") sits on the brand blue, the colour the manual uses behind its illustrations.
+const MOMENTS = { bg: "#d0e2f3", fg: "#456242", gold: "#526847" };
+// The page changes colour as you scroll, moving one small step at a time around the brand's light tints
+// (pale blue, blue, aqua, light green, lime, cream) so neighbouring categories always look related.
+// Strawberry keeps its own pink. To fix a colour for one category, add "part/category-name": "theme" below.
+const COLOUR_RING = ["mist", "sky", "aqua", "mint", "lime", "paper"];
+const CATEGORY_THEMES = { "strawberry/strawberry-specials": "berry" };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
@@ -56,6 +72,9 @@ function buildSections(rows) {
           id: r.id,
           name: r.name,
           price: Number(r.price),
+          priceText: r.price_text || "",
+          jain: !!r.jain,
+          spicy: !!r.spicy,
           desc: r.description || "",
           chef: !!r.premium,
           available: r.available !== false,
@@ -77,7 +96,7 @@ function buildSections(rows) {
   let n = 0;
   result.forEach((s) =>
     s.categories.forEach((c) => {
-      c.theme = CATEGORY_THEMES[c.id] || THEME_KEYS[n % THEME_KEYS.length];
+      c.theme = CATEGORY_THEMES[`${s.id}/${c.id}`] || CATEGORY_THEMES[c.id] || COLOUR_RING[n % COLOUR_RING.length];
       n++;
       c.groups.forEach((g) => g.items.forEach((i) => { i.world = c.theme; i.catLabel = c.label; }));
     })
@@ -86,6 +105,9 @@ function buildSections(rows) {
 }
 
 // The carousel shows every dish the admin ticked as "Popular pick".
+// two prices (hot / iced) are shown as typed in the admin; otherwise the single price
+const priceLabel = (item) => (item.priceText ? `₹${item.priceText}` : rupee(item.price));
+
 function PopularCard({ card, hidden, index }) {
   const { item } = card;
   return (
@@ -93,12 +115,12 @@ function PopularCard({ card, hidden, index }) {
       {card.img ? (
         <img className="popular-card-img" src={card.img} alt={hidden ? "" : item.name} draggable="false" />
       ) : (
-        <div className="popular-card-emoji" aria-hidden="true">{item.section === "food" ? "🍽️" : "☕"}</div>
+        <div className="popular-card-emoji" aria-hidden="true">{emojiFor(item.section)}</div>
       )}
       <strong>{item.name}</strong>
       <div className="popular-card-row">
         {item.available ? (
-          <span className="popular-card-price">{rupee(item.price)}</span>
+          <span className="popular-card-price">{priceLabel(item)}</span>
         ) : (
           <span className="popular-card-sold">Sold out</span>
         )}
@@ -177,22 +199,9 @@ function PopularStrip({ cards }) {
   );
 }
 
-// A small wheel of popular dishes, like the welcome page: it turns one step at a time and the dish
-// facing the text is shown larger.
-function Hero({ special, cards }) {
-  const pics = cards.filter((c) => c.img).slice(0, 6);
-  const n = pics.length;
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => setTick((t) => t + 1), 2800);
-    return () => clearInterval(id);
-  }, [n]);
-
-  const step = 360 / Math.max(n, 1);
-  const rot = 180 - tick * step; // the active dish sits at the left of the wheel
-  const active = n ? tick % n : 0;
+// The green welcome card at the top of the menu: today's special (if set) or the café's tagline,
+// with the tortoise-and-hare badge in the empty space on the right.
+function Hero({ special }) {
   const on = special && special.active && (special.title || special.details);
 
   return (
@@ -207,25 +216,14 @@ function Hero({ special, cards }) {
           </>
         ) : (
           <>
-            <p className="hero-kicker">Welcome</p>
-            <h2 className="hero-title">What are you craving?</h2>
+            <p className="hero-kicker">welcome to chente</p>
+            <h2 className="hero-title">Sweet, savoury &amp; slow.</h2>
             <p className="hero-details">Scroll through, search, or tap any dish to read its story.</p>
           </>
         )}
       </div>
 
-      {n > 0 && (
-        <div className="hero-wheel" aria-hidden="true">
-          <div className="hero-ring" />
-          <div className="hero-orbit" style={{ "--rot": n > 1 ? `${rot}deg` : "180deg" }}>
-            {pics.map((p, i) => (
-              <div key={p.key} className="hero-slot" style={{ "--a": `${step * i}deg` }}>
-                <img className={`hero-food${i === active ? " on" : ""}`} src={p.img} alt="" draggable="false" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <img className="hero-badge" src="/images/chente/badge.png" alt="" draggable="false" />
     </section>
   );
 }
@@ -257,12 +255,12 @@ function DishSheet({ item, onClose }) {
         <div className="sheet-grab" />
         <button type="button" className="sheet-x" onClick={onClose} aria-label="Close">×</button>
         <div className="sheet-pic">
-          {item.image ? <img src={item.image} alt="" /> : <div className="sheet-emoji" aria-hidden="true">{item.section === "food" ? "🍽️" : "☕"}</div>}
+          {item.image ? <img src={item.image} alt="" /> : <div className="sheet-emoji" aria-hidden="true">{emojiFor(item.section)}</div>}
         </div>
         {item.chef && <p className="sheet-pick">★ Chef's Choice</p>}
         <h3 className="sheet-title">{item.name}</h3>
         <div className="sheet-meta">
-          <span className="sheet-price">{rupee(item.price)}</span>
+          <span className="sheet-price">{priceLabel(item)}</span>
           {item.catLabel && <span className="sheet-cat">{item.catLabel}</span>}
         </div>
         {item.story && <p className="sheet-text">{item.story}</p>}
@@ -279,9 +277,13 @@ function Dish({ item, where, onOpen }) {
       <div className="dish-main">
         {item.chef && <p className="dish-pick">★ Chef's Choice</p>}
         <div className="dish-line">
-          <span className="dish-name">{item.name}</span>
+          <span className="dish-name">
+            {item.name}
+            {item.jain && <span className="tag" title="Available in Jain">J</span>}
+            {item.spicy && <span className="tag" title="Spicy">S</span>}
+          </span>
           <span className="dish-dots" aria-hidden="true" />
-          <span className="dish-price">{rupee(item.price)}</span>
+          <span className="dish-price">{priceLabel(item)}</span>
         </div>
         {item.desc && <p className="dish-desc">{item.desc}</p>}
         {!item.available && <p className="dish-sold">Sold out</p>}
@@ -302,7 +304,7 @@ export default function Menu() {
   const openSheet = useCallback((item) => setSheetItem(item), []);
   const closeSheet = useCallback(() => setSheetItem(null), []);
   const [active, setActive] = useState({ part: "", cat: "" }); // what is on screen right now
-  const [inMoments, setInMoments] = useState(false); // true once the photo wall is coming into view
+  const [inMoments, setInMoments] = useState(false); // true once the photo wall reaches the top
   const [neutral, setNeutral] = useState(true); // true while the header / popular strip is still on screen
   const [navH, setNavH] = useState(120); // height of the sticky bar, so jumps stop just below it
 
@@ -406,8 +408,8 @@ export default function Menu() {
       const marks = Array.from(document.querySelectorAll("[data-spy]")).filter((el) => el.getClientRects().length > 0);
       if (!marks.length) return;
       const line = navH + 24;
-      // the photo wall switches colour as soon as it rises into the lower part of the screen
-      const lineFor = (el) => (el.dataset.part === "moments" ? window.innerHeight * 0.7 : line);
+      // every heading, Moments included, switches the page colour when it reaches just under the sticky bar
+      const lineFor = () => line;
       let current = marks[0];
       for (const el of marks) {
         if (el.getBoundingClientRect().top <= lineFor(el)) current = el;
@@ -468,7 +470,7 @@ export default function Menu() {
   return (
     <div className="menu-page" style={{ "--nav-h": `${navH}px` }}>
       <header className="header">
-        <img src="/images/logo-red.png" alt="Lower Ground Coffee" className="header-logo-img" />
+        <img src={LOGO} alt="Chente" className="header-logo-img" />
       </header>
 
       <div className="search-bar">
@@ -494,7 +496,7 @@ export default function Menu() {
       {loading && <p className="loading">Loading menu...</p>}
       {loadError && <p className="error">Couldn't load the menu. Refresh to try again.</p>}
 
-      {!q && !loading && !loadError && <Hero special={special} cards={popularCards} />}
+      {!q && !loading && !loadError && <Hero special={special} />}
 
       {!q && popularCards.length > 0 && <PopularStrip cards={popularCards} />}
 
@@ -554,38 +556,74 @@ export default function Menu() {
                   >
                     {s.label}
                   </h1>
-                  {s.categories.map((c) => (
-                    <section className="menu-cat" id={`cat-${s.id}-${c.id}`} key={c.id} data-spy data-part={s.id} data-cat={c.id}>
-                      <div className="menu-cat-head">
-                        <h2 className="menu-cat-title reveal">{c.label}</h2>
-                        {c.img && (
-                          <div className="menu-cat-img reveal" aria-hidden="true">
-                            <img src={c.img} alt="" loading="lazy" onError={(e) => (e.currentTarget.parentNode.style.display = "none")} />
-                          </div>
-                        )}
-                      </div>
-                      {c.note && <p className="menu-note">{c.note}</p>}
-                      {c.groups.map((g, gi) => (
-                        <div className="menu-group" key={gi}>
-                          {g.name && <h3 className="menu-group-title reveal">{g.name}</h3>}
-                          {g.note && <p className="menu-group-note">{g.note}</p>}
-                          <ul className="dish-list">
-                            {g.items.map((item) => (
-                              <Dish key={item.id} item={item} onOpen={openSheet} />
-                            ))}
-                          </ul>
+                  {s.id === "food" && (
+                    <div className="menu-legend">
+                      <span><i className="tag">J</i> available in Jain</span>
+                      <span><i className="tag">S</i> spicy</span>
+                    </div>
+                  )}
+                  {PART_ART[s.id] && <img className="part-art" src={PART_ART[s.id]} alt="" loading="lazy" />}
+                  {s.categories.map((c) => {
+                    const special = isSpecial(c.label);
+                    return (
+                      <section
+                        className={`menu-cat${special ? " menu-cat-special" : ""}`}
+                        id={`cat-${s.id}-${c.id}`}
+                        key={c.id}
+                        data-spy
+                        data-part={s.id}
+                        data-cat={c.id}
+                      >
+                        <div className="menu-cat-head">
+                          <h2 className="menu-cat-title reveal">{c.label}</h2>
+                          {special ? (
+                            <img
+                              className="special-art reveal"
+                              src={SPECIAL_ART}
+                              alt=""
+                              loading="lazy"
+                              onError={(e) => (e.currentTarget.style.display = "none")}
+                            />
+                          ) : (
+                            c.img && (
+                              <div className="menu-cat-img reveal" aria-hidden="true">
+                                <img src={c.img} alt="" loading="lazy" onError={(e) => (e.currentTarget.parentNode.style.display = "none")} />
+                              </div>
+                            )
+                          )}
                         </div>
-                      ))}
-                    </section>
-                  ))}
+                        {c.note && <p className="menu-note">{c.note}</p>}
+                        {c.groups.map((g, gi) => (
+                          <div className="menu-group" key={gi}>
+                            {g.name && g.name.toLowerCase() !== c.label.toLowerCase() && <h3 className="menu-group-title reveal">{g.name}</h3>}
+                            {g.note && <p className="menu-group-note">{g.note}</p>}
+                            <ul className="dish-list">
+                              {g.items.map((item) => (
+                                <Dish key={item.id} item={item} onOpen={openSheet} />
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </section>
+                    );
+                  })}
                 </div>
               ))
             )}
           </main>
+
         </>
       )}
 
       {!q && <Gallery />}
+
+      {/* the race strip and GST note close the page, after the photos */}
+      {!q && activePart && (
+        <footer className="menu-foot">
+          <img src="/images/race-strip.png" alt="" loading="lazy" />
+          <p>All prices are exclusive of applicable GST.</p>
+        </footer>
+      )}
 
       {sheetItem && <DishSheet item={sheetItem} onClose={closeSheet} />}
     </div>

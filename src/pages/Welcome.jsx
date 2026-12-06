@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import LOGO from "../logo.js";
 
 const FOODS = [
-  { name: "Tiramisu", bg: "#4a2f22", fg: "#fbeee0", img: "/images/tiramisu.png", desc: "Cream meets coffee in the perfect Italian dream." },
-  { name: "Pizza and Love", bg: "#c8362d", fg: "#fff3e8", img: "/images/pizza.png", desc: "Veggies meet cheese in the happiest slice alive." },
-  { name: "Carrot cake", bg: "#f2c98f", fg: "#3a2210", img: "/images/carrotCake.png", desc: "Spiced carrot layers and cream cheese frosting, soft and sweet." },
-  { name: "Matcha Latte", bg: "#2f4a2a", fg: "#eef5dc", img: "/images/matchaLatte.png", desc: "A silky swirl of vibrant green matcha and creamy milk\u2014your perfect moment of calm in every sip." },
-  { name: "Edamame Falafel", bg: "#e3d7a3", fg: "#34290f", img: "/images/cucumberToast.png", desc: "our Edamame Falafel blends earthy chickpeas, vibrant edamame, and bold spices into one unforgettable bite." },
-  { name: "Feta & Olives", bg: "#55602b", fg: "#f7f3d6", img: "/images/fetaOlives.png", desc: "Salty feta and juicy olives, simple and Mediterranean to the core." },
+  { name: "Avocado Toast", emoji: "🥑", bg: "#d6ebe6", fg: "#3d5e48", img: "/images/avocado-toast.png", desc: "Toasted bread piled with creamy avocado. A slow, easy start to the day." },
+  { name: "Alfredo Pasta", emoji: "🍝", bg: "#d0e2f3", fg: "#456242", img: "/images/pasta.png", desc: "Creamy pasta served with garlic bread, made for sharing and taking your time." },
+  { name: "Matcha Latte", emoji: "🍵", bg: "#d5e8c6", fg: "#3b5a37", img: "/images/Matcha.png", desc: "Smooth, earthy matcha with milk, hot or iced." },
+  { name: "Peri Peri Fries", emoji: "🍟", bg: "#e7f5d1", fg: "#456242", img: "/images/french-fries.png", desc: "Crisp, golden fries with a peri peri kick and a squeeze of lime." },
+  { name: "Mango Smoothie Bowl", emoji: "🥭", bg: "#fffffd", fg: "#456242", img: "/images/IMG_1868.png", desc: "A cool, fruity bowl topped with berries and crunch." },
+  { name: "Savoury Croissant", emoji: "🥐", bg: "#e9f2f9", fg: "#456242", img: "/images/croisont.png", desc: "A flaky croissant filled and served with a fresh salad." },
 ];
 
-const INTERVAL = 1700; // ms between slides
+// A dish picture, or a round emoji placeholder until the photo has been added.
+function WheelPic({ food }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return <span className="welcome-emoji" aria-hidden="true">{food.emoji}</span>;
+  return <img src={food.img} alt={food.name} onError={() => setBroken(true)} />;
+}
+
+const INTERVAL = 1800; // ms between slides
 
 export default function Welcome() {
   const menuLink = "/";
@@ -60,7 +68,7 @@ export default function Welcome() {
       style={{ "--bg": FOODS[active].bg, "--fg": FOODS[active].fg }}
     >
       <header className="welcome-header">
-        <img src="/images/logo-red.png" alt="Lower Ground Coffee" className="welcome-logo-img" />
+        <img src={LOGO} alt="Chente" className="welcome-logo-img" />
       </header>
 
       <div
@@ -86,7 +94,7 @@ export default function Welcome() {
                     onClick={() => goTo(i)}
                     aria-label={f.name}
                   >
-                    <img src={f.img} alt={f.name} />
+                    <WheelPic food={f} />
                   </button>
                 </div>
               ))}
@@ -94,7 +102,7 @@ export default function Welcome() {
           </div>
         </div>
       </div>
-
+      
       <div className="welcome-cta">
         <Link to={menuLink} onClick={openMenu}>View menu</Link>
       </div>
