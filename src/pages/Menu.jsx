@@ -52,6 +52,31 @@ const CATEGORY_THEMES = { "strawberry/strawberry-specials": "berry" };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+// ---- saved copy on the phone: the menu opens instantly and still works on a weak or missing signal ----
+// Bump the "v1" if the menu's columns ever change, so old saved copies are ignored.
+const MENU_CACHE = "chente-menu-v1";
+const SPECIAL_CACHE = "chente-special-v1";
+const REVIEWS_CACHE = "chente-reviews-v1";
+const readCache = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null; // storage blocked or the saved copy is damaged
+  }
+};
+const writeCache = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked: the menu still works, it just isn't saved */
+  }
+};
+// only the columns the page actually shows (a smaller download than select("*"))
+const MENU_COLUMNS =
+  "id, section, category, grp, name, description, story, price, price_text, jain, spicy, premium, available, popular, image, pop_theme";
+const LOAD_TIMEOUT_MS = 12000; // after this the request is dropped and we show saved data or a Try again button
+
 // Rows from menu_items -> section > category > group > items (rows arrive ordered by sort_order).
 function buildSections(rows) {
   const result = SECTION_META.map((meta) => {
@@ -327,13 +352,15 @@ function Dish({ item, where, stats, onOpen }) {
 }
 
 export default function Menu() {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState(() => readCache(MENU_CACHE) || []); // starts from the saved copy, if there is one
+  const [loading, setLoading] = useState(() => !(readCache(MENU_CACHE) || []).length);
   const [loadError, setLoadError] = useState(false);
+  const [stale, setStale] = useState(false); // true when we are showing the saved copy because the fresh one didn't arrive
+  const [attempt, setAttempt] = useState(0); // goes up when the guest taps "Try again"
   const [search, setSearch] = useState("");
-  const [special, setSpecial] = useState(null); // Today's special, set from the admin page
+  const [special, setSpecial] = useState(() => readCache(SPECIAL_CACHE)); // Today's special, set from the admin page
   const [sheetItem, setSheetItem] = useState(null); // the dish whose details are open
-  const [reviews, setReviews] = useState([]); // approved customer ratings (table: dish_reviews)
+  const [reviews, setReviews] = useState(() => readCache(REVIEWS_CACHE) || []); // approved customer ratings (table: dish_reviews)
   const openSheet = useCallback((item) => setSheetItem(item), []);
   const closeSheet = useCallback(() => setSheetItem(null), []);
   const [active, setActive] = useState({ part: "", cat: "" }); // what is on screen right now
@@ -346,25 +373,56 @@ export default function Menu() {
 
   // ---- load the menu ----
   useEffect(() => {
+    const hasSaved = (readCache(MENU_CACHE) || []).length > 0;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), LOAD_TIMEOUT_MS); // don't wait forever on a bad signal
+    let gone = false;
+
     supabase
       .from("menu_items")
-      .select("*")
+      .select(MENU_COLUMNS)
       .order("sort_order", { ascending: true })
       .order("id", { ascending: true })
+      .abortSignal(ctrl.signal)
       .then(({ data, error }) => {
-        if (error) setLoadError(true);
-        else setRows(data || []);
+        clearTimeout(timer);
+        if (gone) return;
+        if (error || !data) {
+          if (hasSaved) setStale(true); // keep showing the saved menu
+          else setLoadError(true);
+        } else {
+          setRows(data);
+          writeCache(MENU_CACHE, data);
+          setStale(false);
+          setLoadError(false);
+        }
         setLoading(false);
       });
-  }, []);
+
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadError(false);
+    setLoading(true);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     supabase
       .from("todays_special")
-      .select("*")
+      .select("active, title, details, price")
       .eq("id", 1)
       .maybeSingle()
-      .then(({ data }) => setSpecial(data || null));
+      .then(({ data, error }) => {
+        if (error) return; // keep whatever was saved
+        setSpecial(data || null);
+        writeCache(SPECIAL_CACHE, data || null);
+      });
   }, []);
 
   // approved reviews only (the database hides pending ones); if the table doesn't exist yet this just stays empty
@@ -375,7 +433,11 @@ export default function Menu() {
       .eq("approved", true)
       .order("created_at", { ascending: false })
       .limit(2000)
-      .then(({ data }) => setReviews(data || []));
+      .then(({ data }) => {
+        if (!data) return; // table missing or no signal: keep what was saved
+        setReviews(data);
+        writeCache(REVIEWS_CACHE, data);
+      });
   }, []);
 
   const sections = useMemo(() => buildSections(rows), [rows]);
@@ -554,7 +616,15 @@ export default function Menu() {
       </div>
 
       {loading && <p className="loading">Loading menu...</p>}
-      {loadError && <p className="error">Couldn't load the menu. Refresh to try again.</p>}
+      {loadError && (
+        <div className="error menu-retry">
+          <p>Couldn't load the menu. Please check your connection.</p>
+          <button type="button" className="btn-secondary" onClick={retry}>Try again</button>
+        </div>
+      )}
+      {stale && !loadError && (
+        <p className="menu-offline">Showing the last saved menu. It will refresh when your connection is back.</p>
+      )}
 
       {!q && !loading && !loadError && <Hero special={special} />}
 
