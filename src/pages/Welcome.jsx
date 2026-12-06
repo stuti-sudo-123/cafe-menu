@@ -106,7 +106,12 @@ export default function Welcome() {
           <h2 key={`t-${active}`} className="welcome-info-title">{FOODS[active].name}</h2>
           <p key={`d-${active}`} className="welcome-info-desc">{FOODS[active].desc}</p>
         </div>
-
+      <img
+        className="welcome-scene"
+        src="/images/chente/tortoise-hare-scene.webp"
+        alt=""
+        draggable="false"
+      />
         <div className="welcome-wrap">
           <div className="welcome-wheel">
             <div className="welcome-ring" />

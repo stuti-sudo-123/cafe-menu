@@ -3,8 +3,10 @@ import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
 import LOGO from "../logo.js";
 import Gallery from "../Gallery.jsx";
+import DishReviews from "../DishReviews.jsx";
 
-const rupee = (n) => `₹${n}`;
+// prices are shown as plain amounts, with no currency sign
+const rupee = (n) => `${n}`;
 
 // Top-level parts, in display order. `id` must match the "section" column.
 const SECTION_META = [
@@ -28,10 +30,10 @@ const emojiFor = (section) => EMOJI[section] || "🍽️";
 
 // Small notes that aren't dishes. Keys: slug of the category / exact group name.
 const CATEGORY_NOTES = {
-  coffee: "Where a coffee has two prices, the first is hot and the second is iced. Almond or oat milk is +₹60.",
+  coffee: "Where a coffee has two prices, the first is hot and the second is iced. Almond or oat milk +60.",
 };
 const GROUP_NOTES = {
-  Frappe: "Add a flavour for ₹40: vanilla, hazelnut, caramel, irish or mocha.",
+  Frappe: "Add a flavour +40: vanilla, hazelnut, caramel, irish or mocha.",
   Croissant: "Choose chopped or whole.",
   "Manual Brew": "Hot or iced.",
 };
@@ -106,12 +108,36 @@ function buildSections(rows) {
 
 // The carousel shows every dish the admin ticked as "Popular pick".
 // two prices (hot / iced) are shown as typed in the admin; otherwise the single price
-const priceLabel = (item) => (item.priceText ? `₹${item.priceText}` : rupee(item.price));
+const priceLabel = (item) => (item.priceText ? `${item.priceText}` : rupee(item.price));
 
-function PopularCard({ card, hidden, index }) {
-  const { item } = card;
+function PopularCard({ card, hidden, index, onOpen }) {
+  const { item, stats } = card;
   return (
-    <div className="popular-card" style={{ "--card-bg": card.bg, "--card-fg": card.fg, "--i": index }} aria-hidden={hidden || undefined}>
+    <div
+      className="popular-card"
+      style={{ "--card-bg": card.bg, "--card-fg": card.fg, "--i": index }}
+      aria-hidden={hidden || undefined}
+      onClick={() => onOpen && onOpen(item)}
+      // the visible copy is a real button for keyboards and screen readers; the hidden loop copy is tap-only
+      {...(hidden
+        ? {}
+        : {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": `${item.name}: open details`,
+            onKeyDown: (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpen && onOpen(item);
+              }
+            },
+          })}
+    >
+      {stats && (
+        <span className="popular-card-rating" aria-label={`Rated ${stats.avg} out of 5`}>
+          <span aria-hidden="true">★</span> {stats.avg}
+        </span>
+      )}
       {card.img ? (
         <img className="popular-card-img" src={card.img} alt={hidden ? "" : item.name} draggable="false" />
       ) : (
@@ -130,7 +156,7 @@ function PopularCard({ card, hidden, index }) {
 }
 
 // Horizontal carousel: drifts left by itself, pauses while touched / hovered, and can be swiped.
-function PopularStrip({ cards }) {
+function PopularStrip({ cards, onOpen }) {
   const trackRef = useRef(null);
   const paused = useRef(false);
   const timer = useRef(null);
@@ -191,7 +217,7 @@ function PopularStrip({ cards }) {
       >
         {[0, 1].flatMap((copy) =>
           base.map((card, i) => (
-            <PopularCard key={`${card.key}-${copy}-${i}`} card={card} index={i} hidden={copy === 1 || i >= cards.length} />
+            <PopularCard key={`${card.key}-${copy}-${i}`} card={card} index={i} hidden={copy === 1 || i >= cards.length} onOpen={onOpen} />
           ))
         )}
       </div>
@@ -229,7 +255,7 @@ function Hero({ special }) {
 }
 
 // Tap a dish and this slides up from the bottom, in the colour of the dish's category.
-function DishSheet({ item, onClose }) {
+function DishSheet({ item, stats, onClose }) {
   const t = THEMES[item.world] || THEMES[THEME_KEYS[0]];
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -266,12 +292,13 @@ function DishSheet({ item, onClose }) {
         {item.story && <p className="sheet-text">{item.story}</p>}
         {item.desc && <p className={item.story ? "sheet-sub" : "sheet-text"}>{item.desc}</p>}
         {!item.available && <p className="sheet-sold">Sold out right now</p>}
+        <DishReviews key={item.name} item={item} stats={stats} />
       </div>
     </div>
   );
 }
 
-function Dish({ item, where, onOpen }) {
+function Dish({ item, where, stats, onOpen }) {
   return (
     <li className={`dish reveal ${item.available ? "" : "dish-soldout"}`}>
       <div className="dish-main">
@@ -282,6 +309,11 @@ function Dish({ item, where, onOpen }) {
             {item.jain && <span className="tag" title="Available in Jain">J</span>}
             {item.spicy && <span className="tag" title="Spicy">S</span>}
           </span>
+          {stats && (
+            <span className="dish-rating" aria-label={`Rated ${stats.avg} out of 5`}>
+              <span aria-hidden="true">★</span> {stats.avg}
+            </span>
+          )}
           <span className="dish-dots" aria-hidden="true" />
           <span className="dish-price">{priceLabel(item)}</span>
         </div>
@@ -301,6 +333,7 @@ export default function Menu() {
   const [search, setSearch] = useState("");
   const [special, setSpecial] = useState(null); // Today's special, set from the admin page
   const [sheetItem, setSheetItem] = useState(null); // the dish whose details are open
+  const [reviews, setReviews] = useState([]); // approved customer ratings (table: dish_reviews)
   const openSheet = useCallback((item) => setSheetItem(item), []);
   const closeSheet = useCallback(() => setSheetItem(null), []);
   const [active, setActive] = useState({ part: "", cat: "" }); // what is on screen right now
@@ -334,7 +367,31 @@ export default function Menu() {
       .then(({ data }) => setSpecial(data || null));
   }, []);
 
+  // approved reviews only (the database hides pending ones); if the table doesn't exist yet this just stays empty
+  useEffect(() => {
+    supabase
+      .from("dish_reviews")
+      .select("dish_name, rating, name, comment, created_at")
+      .eq("approved", true)
+      .order("created_at", { ascending: false })
+      .limit(2000)
+      .then(({ data }) => setReviews(data || []));
+  }, []);
+
   const sections = useMemo(() => buildSections(rows), [rows]);
+
+  // dish name -> { avg: "4.6", count: 12, list: [newest first] }
+  const reviewStats = useMemo(() => {
+    const map = {};
+    reviews.forEach((r) => {
+      if (!map[r.dish_name]) map[r.dish_name] = { sum: 0, count: 0, list: [] };
+      map[r.dish_name].sum += r.rating;
+      map[r.dish_name].count += 1;
+      map[r.dish_name].list.push(r);
+    });
+    Object.values(map).forEach((m) => { m.avg = (m.sum / m.count).toFixed(1); });
+    return map;
+  }, [reviews]);
 
   // ---- search across the whole menu ----
   const everything = useMemo(
@@ -356,7 +413,7 @@ export default function Menu() {
     .filter((i) => i.popular)
     .map((item, i) => {
       const theme = THEMES[item.theme] || THEMES[THEME_KEYS[i % THEME_KEYS.length]];
-      return { key: item.id, item, img: item.image, bg: theme.bg, fg: theme.fg };
+      return { key: item.id, item, img: item.image, bg: theme.bg, fg: theme.fg, stats: reviewStats[item.name] };
     });
 
   // ---- things glide in as they scroll into view ----
@@ -501,7 +558,7 @@ export default function Menu() {
 
       {!q && !loading && !loadError && <Hero special={special} />}
 
-      {!q && popularCards.length > 0 && <PopularStrip cards={popularCards} />}
+      {!q && popularCards.length > 0 && <PopularStrip cards={popularCards} onOpen={openSheet} />}
 
       {activePart && (
         <>
@@ -541,7 +598,7 @@ export default function Menu() {
               results.length ? (
                 <ul className="dish-list">
                   {results.map(({ item, where }) => (
-                    <Dish key={item.id} item={item} where={where} onOpen={openSheet} />
+                    <Dish key={item.id} item={item} where={where} stats={reviewStats[item.name]} onOpen={openSheet} />
                   ))}
                 </ul>
               ) : (
@@ -602,7 +659,7 @@ export default function Menu() {
                             {g.note && <p className="menu-group-note">{g.note}</p>}
                             <ul className="dish-list">
                               {g.items.map((item) => (
-                                <Dish key={item.id} item={item} onOpen={openSheet} />
+                                <Dish key={item.id} item={item} stats={reviewStats[item.name]} onOpen={openSheet} />
                               ))}
                             </ul>
                           </div>
@@ -628,7 +685,7 @@ export default function Menu() {
         </footer>
       )}
 
-      {sheetItem && <DishSheet item={sheetItem} onClose={closeSheet} />}
+      {sheetItem && <DishSheet item={sheetItem} stats={reviewStats[sheetItem.name]} onClose={closeSheet} />}
     </div>
   );
 }

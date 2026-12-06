@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
 import LOGO from "../logo.js";
+import ReviewsEditor from "../ReviewsEditor.jsx";
 
 const PARTS = [
   { id: "beverages", label: "Beverages" },
@@ -114,7 +115,7 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
       <label>Story (optional): a few lines shown when a customer taps the dish</label>
       <textarea rows={3} value={f.story} onChange={(e) => set("story", e.target.value)} />
 
-      <label>Price (₹)</label>
+      <label>Price</label>
       <input type="number" min="0" step="1" value={f.price} onChange={(e) => set("price", e.target.value)} required />
 
       <label>Price text (optional): for two prices, e.g. 160 / 170 (hot / iced)</label>
@@ -247,7 +248,7 @@ function SpecialEditor() {
         <input value={s.title} onChange={(e) => set("title", e.target.value)} />
         <label>A line about it (optional)</label>
         <textarea rows={2} value={s.details} onChange={(e) => set("details", e.target.value)} />
-        <label>Price (₹, optional)</label>
+        <label>Price (optional)</label>
         <input type="number" min="0" step="1" value={s.price} onChange={(e) => set("price", e.target.value)} />
         {msg && <p className="admin-msg">{msg}</p>}
         {err && <p className="error">{err}</p>}
@@ -569,6 +570,8 @@ export default function Admin() {
 
       <SpecialEditor />
 
+      <ReviewsEditor />
+
       {editing === "new" ? (
         <div className="admin-form">
           <h2>New dish</h2>
@@ -627,7 +630,7 @@ export default function Admin() {
                           <div className="admin-item-text">
                             <strong>{r.name}</strong>
                             <span className="admin-item-meta">
-                              ₹{r.price_text || r.price}
+                              {r.price_text || r.price}
                               {r.grp ? ` · ${r.grp}` : ""}
                               {r.premium ? " · ★ Chef's Choice" : ""}
                               {r.popular ? " · Popular pick" : ""}
