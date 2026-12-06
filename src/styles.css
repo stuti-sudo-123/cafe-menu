@@ -690,3 +690,38 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .popular-card-emoji {
   transform: scale(1.5);             /* the placeholder emoji grows the same way */
 }
+.menu-page .header,
+.welcome-header {
+  background: #fffffd;
+  --page-fg: #456242;
+  --page-gold: #6f9b65;
+  --fg: #456242;
+  color: #456242;
+
+  /* the cream spreads sideways and upward to the screen edges,
+     and stops exactly at the dotted line */
+  box-shadow: 0 0 0 100vmax #fffffd;
+  clip-path: inset(-100vmax -100vmax 0 -100vmax);
+}
+
+.welcome-header {
+  position: relative;
+  z-index: 2;
+}
+.menu-page .header,
+.welcome-header {
+  border-bottom: 0;                /* removes the short dotted line */
+  position: relative;
+}
+
+.menu-page .header::after,
+.welcome-header::after {
+  content: "";
+  position: absolute;
+  left: -100vmax;                  /* runs to both screen edges */
+  right: -100vmax;
+  bottom: 0;
+  height: 0;
+  border-bottom: 1px dotted rgba(69, 98, 66, 0.45);
+  pointer-events: none;
+}
