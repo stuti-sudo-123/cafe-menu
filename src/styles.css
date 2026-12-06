@@ -708,20 +708,52 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   position: relative;
   z-index: 2;
 }
+:root { --edge: 25px; }   /* the side padding of your page column */
+
 .menu-page .header,
 .welcome-header {
-  border-bottom: 0;                /* removes the short dotted line */
   position: relative;
+  isolation: isolate;
+  border-bottom: 0;
+  background: transparent;
+  color: #456242;
+  --fg: #456242;
+  --page-fg: #456242;
+  --page-gold: #6f9b65;
 }
 
+/* cream band: reaches the column edges only, and ends at the dotted line */
+.menu-page .header::before,
+.welcome-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  left: calc(var(--edge) * -1);
+  right: calc(var(--edge) * -1);
+  bottom: 0;
+  background: #fffffd;
+}
+
+/* dotted line: exactly as wide as the band */
 .menu-page .header::after,
 .welcome-header::after {
   content: "";
   position: absolute;
-  left: -100vmax;                  /* runs to both screen edges */
-  right: -100vmax;
+  left: calc(var(--edge) * -1);
+  right: calc(var(--edge) * -1);
   bottom: 0;
-  height: 0;
   border-bottom: 1px dotted rgba(69, 98, 66, 0.45);
   pointer-events: none;
+}
+
+/* more space under the logo on the Welcome page */
+.welcome-header { padding-bottom: 30px; }   /* raise for more, e.g. 40px */
+@media (max-width: 600px) {
+  .welcome { min-height: 100dvh; }          /* if yours says height: 100vh, replace it */
+  .welcome-cta {
+    margin-top: auto;                        /* button sits at the bottom, no gap under it */
+    margin-bottom: 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
 }
