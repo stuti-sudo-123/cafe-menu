@@ -646,4 +646,28 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   /* the blue spreads past the column to both screen edges, without making the page scroll sideways */
   box-shadow: 0 0 0 100vmax var(--page-bg);
   clip-path: inset(0 -100vmax);
+}/* tell the browser these variables are colours, so they can fade */
+@property --bg        { syntax: "<color>"; inherits: true; initial-value: #fffffd; }
+@property --fg        { syntax: "<color>"; inherits: true; initial-value: #456242; }
+@property --page-bg   { syntax: "<color>"; inherits: true; initial-value: #fffffd; }
+@property --page-fg   { syntax: "<color>"; inherits: true; initial-value: #456242; }
+@property --page-gold { syntax: "<color>"; inherits: true; initial-value: #6f9b65; }
+
+/* Welcome page: the colour drifts to the next dish while the wheel turns */
+.welcome {
+  transition:
+    --bg 1.5s cubic-bezier(.45, 0, .25, 1),
+    --fg 1.5s cubic-bezier(.45, 0, .25, 1);
+}
+
+/* Menu page: the colour eases between categories as you scroll */
+:root {
+  transition:
+    --page-bg   1.1s cubic-bezier(.45, 0, .25, 1),
+    --page-fg   1.1s cubic-bezier(.45, 0, .25, 1),
+    --page-gold 1.1s cubic-bezier(.45, 0, .25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome, :root { transition: none; }
 }
