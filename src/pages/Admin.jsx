@@ -33,6 +33,35 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
 
 const NOT_ALLOWED = "You're not allowed to change the menu. Check the admin email you put in the SQL.";
 
+const MAX_ORIGINAL = 15 * 1024 * 1024; // the photo you choose can be up to 15 MB (straight from a phone is fine)
+const MAX_UPLOADED = 2 * 1024 * 1024; // after shrinking, what is stored must be under 2 MB (it will be far smaller)
+
+// Shrinks a photo in the browser before it is uploaded: resized to maxWidth and converted to WebP.
+// Keeps see-through backgrounds. If the browser can't do it, the original is uploaded unchanged.
+async function shrinkImage(file, maxWidth = 700, quality = 0.82) {
+  let bitmap = null;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); // respects the phone's rotation
+  } catch {
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      return file;
+    }
+  }
+  const scale = Math.min(1, maxWidth / bitmap.width);
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+  if (bitmap.close) bitmap.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+  if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file; // not smaller, or WebP not supported
+  return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+}
+
 /* ---------------- login ---------------- */
 function Login() {
   const [email, setEmail] = useState("");
@@ -143,13 +172,12 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
       <div className="check-row">
         <label>
           <input type="checkbox" checked={f.popular} onChange={(e) => set("popular", e.target.checked)} />
-          Popular pick (shows in the carousel at the top)
+          Popular pick (shows in the carousel at the top; only the first 6 are shown there)
         </label>
       </div>
 
-      {f.popular && (
-        <div className="pop-box">
-          <label>Picture (a PNG with a see-through background looks best, max 2 MB)</label>
+      <div className="pop-box">
+          <label>Photo (optional: shown when a customer taps the dish. A PNG with a see-through background looks best. Any size up to 15 MB: it is shrunk and converted automatically.)</label>
           {shownImage && <img className="pop-preview" src={shownImage} alt="" />}
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
           <label>Or a picture address, e.g. /images/pizza.png</label>
@@ -166,6 +194,8 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
             </button>
           )}
 
+          {f.popular && (
+            <>
           <label style={{ marginTop: 12 }}>Card colour</label>
           <div className="theme-row">
             {THEME_KEYS.map((k) => (
@@ -181,8 +211,9 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
             ))}
           </div>
           <p className="admin-hint">No colour chosen = picked automatically.</p>
+            </>
+          )}
         </div>
-      )}
 
       <button className="btn" disabled={busy}>{busy ? "Saving..." : "Save"}</button>
       <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button>
@@ -309,18 +340,24 @@ function GalleryEditor() {
       setErr("Choose a photo first.");
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setErr("That photo is bigger than 2 MB. Please use a smaller one.");
+    if (file.size > MAX_ORIGINAL) {
+      setErr("That photo is bigger than 15 MB. Please choose a smaller one.");
       return;
     }
     setBusy(true);
     setErr("");
     setMsg("");
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const small = await shrinkImage(file, 1200, 0.8); // Moments photos are shown larger, so they keep more detail
+    if (small.size > MAX_UPLOADED) {
+      setBusy(false);
+      setErr("That photo is still bigger than 2 MB after shrinking. Please choose a smaller one.");
+      return;
+    }
+    const ext = (small.name.split(".").pop() || "webp").toLowerCase().replace(/[^a-z0-9]/g, "");
     const path = `gallery/${Date.now()}.${ext}`;
     const { error: upError } = await supabase.storage
       .from("menu-images")
-      .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+      .upload(path, small, { contentType: small.type, cacheControl: "31536000" });
     if (upError) {
       setBusy(false);
       setErr("Couldn't upload the photo: " + upError.message);
@@ -377,7 +414,7 @@ function GalleryEditor() {
       {err && <p className="error">{err}</p>}
 
       <form onSubmit={addPhoto}>
-        <label>Add a photo (JPG, PNG or WebP, max 2 MB)</label>
+        <label>Add a photo (JPG, PNG or WebP, up to 15 MB: it is shrunk and converted automatically)</label>
         <input key={inputKey} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         <label>Caption (optional, e.g. Coffee o'clock)</label>
         <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={40} />
@@ -461,19 +498,25 @@ export default function Admin() {
   }
 
   async function save(f, file) {
-    if (file && file.size > 2 * 1024 * 1024) {
-      setErr("That picture is bigger than 2 MB. Please use a smaller one.");
+    if (file && file.size > MAX_ORIGINAL) {
+      setErr("That photo is bigger than 15 MB. Please choose a smaller one.");
       return;
     }
     let image = f.image.trim() || null;
     if (file) {
       setBusy(true);
       setErr("");
-      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const small = await shrinkImage(file, 700); // resized + converted to WebP automatically
+      if (small.size > MAX_UPLOADED) {
+        setBusy(false);
+        setErr("That photo is still bigger than 2 MB after shrinking. Please choose a smaller one.");
+        return;
+      }
+      const ext = (small.name.split(".").pop() || "webp").toLowerCase().replace(/[^a-z0-9]/g, "");
       const path = `${Date.now()}-${slug(f.name)}.${ext}`;
       const { error } = await supabase.storage
         .from("menu-images")
-        .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+        .upload(path, small, { contentType: small.type, cacheControl: "31536000" });
       if (error) {
         setBusy(false);
         setErr("Couldn't upload the picture: " + error.message);
@@ -634,6 +677,7 @@ export default function Admin() {
                               {r.grp ? ` · ${r.grp}` : ""}
                               {r.premium ? " · ★ Chef's Choice" : ""}
                               {r.popular ? " · Popular pick" : ""}
+                              {r.image ? " · Photo" : ""}
                               {r.available === false ? " · Sold out" : ""}
                             </span>
                           </div>

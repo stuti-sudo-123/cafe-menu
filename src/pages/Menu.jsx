@@ -24,6 +24,10 @@ const SPECIAL_ART = "/images/chente/tortoise-hare.png";
 // matches "Chente Specials" or "Specials", but not "Strawberry Specials" or "Ube Specials"
 const isSpecial = (label) => /^(chente'?s?\s+)?specials?$/i.test(label.trim());
 
+// The "Popular picks" carousel shows at most this many dishes (dishes with a photo come first).
+// Other dishes can still have a photo: it shows when a guest taps the dish.
+const MAX_POPULAR = 6;
+
 // Placeholder face for a dish that has no photo yet.
 const EMOJI = { beverages: "☕", food: "🍽️", desserts: "🍰", strawberry: "🍓" };
 const emojiFor = (section) => EMOJI[section] || "🍽️";
@@ -164,7 +168,14 @@ function PopularCard({ card, hidden, index, onOpen }) {
         </span>
       )}
       {card.img ? (
-        <img className="popular-card-img" src={card.img} alt={hidden ? "" : item.name} draggable="false" />
+        <img
+          className="popular-card-img"
+          src={card.img}
+          alt={hidden ? "" : item.name}
+          draggable="false"
+          loading={!hidden && index < 4 ? "eager" : "lazy"}
+          decoding="async"
+        />
       ) : (
         <div className="popular-card-emoji" aria-hidden="true">{emojiFor(item.section)}</div>
       )}
@@ -306,7 +317,7 @@ function DishSheet({ item, stats, onClose }) {
         <div className="sheet-grab" />
         <button type="button" className="sheet-x" onClick={onClose} aria-label="Close">×</button>
         <div className="sheet-pic">
-          {item.image ? <img src={item.image} alt="" /> : <div className="sheet-emoji" aria-hidden="true">{emojiFor(item.section)}</div>}
+          {item.image ? <img src={item.image} alt="" decoding="async" /> : <div className="sheet-emoji" aria-hidden="true">{emojiFor(item.section)}</div>}
         </div>
         {item.chef && <p className="sheet-pick">★ Chef's Choice</p>}
         <h3 className="sheet-title">{item.name}</h3>
@@ -473,6 +484,8 @@ export default function Menu() {
   const popularCards = everything
     .map((e) => e.item)
     .filter((i) => i.popular)
+    .sort((a, b) => Number(!!b.image) - Number(!!a.image)) // dishes with a photo first; menu order is kept otherwise
+    .slice(0, MAX_POPULAR)
     .map((item, i) => {
       const theme = THEMES[item.theme] || THEMES[THEME_KEYS[i % THEME_KEYS.length]];
       return { key: item.id, item, img: item.image, bg: theme.bg, fg: theme.fg, stats: reviewStats[item.name] };
