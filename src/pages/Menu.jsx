@@ -116,9 +116,11 @@ function buildSections(rows) {
           story: r.story || "",
         });
       });
-    // a dish picture for the category heading: the first popular dish that has one
+    // a dish picture for the category heading: a popular dish's photo if there is one,
+    // otherwise the first dish in the category that has a photo
     categories.forEach((cat) => {
-      const first = cat.groups.flatMap((g) => g.items).find((i) => i.popular && i.image);
+      const items = cat.groups.flatMap((g) => g.items);
+      const first = items.find((i) => i.popular && i.image) || items.find((i) => i.image);
       cat.img = first ? first.image : "";
     });
     return { ...meta, categories };

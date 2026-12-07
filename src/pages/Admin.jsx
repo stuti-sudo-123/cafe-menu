@@ -55,9 +55,44 @@ async function shrinkImage(file, maxWidth = 700, quality = 0.82) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0, w, h);
   if (bitmap.close) bitmap.close();
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+
+  // Cut off the empty see-through border around a cut-out dish, so every dish photo fills its frame
+  // the same way (otherwise a photo with a wide empty margin looks smaller than one without).
+  let out = canvas;
+  try {
+    const { data } = ctx.getImageData(0, 0, w, h);
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 30) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX >= 0) {
+      const pad = Math.round(Math.max(w, h) * 0.03); // a little breathing room so shadows aren't clipped
+      const x0 = Math.max(0, minX - pad);
+      const y0 = Math.max(0, minY - pad);
+      const cw = Math.min(w - 1, maxX + pad) - x0 + 1;
+      const ch = Math.min(h - 1, maxY + pad) - y0 + 1;
+      if (cw < w * 0.97 || ch < h * 0.97) { // only when there is real empty space (ordinary photos are left alone)
+        const trimmed = document.createElement("canvas");
+        trimmed.width = cw;
+        trimmed.height = ch;
+        trimmed.getContext("2d").drawImage(canvas, x0, y0, cw, ch, 0, 0, cw, ch);
+        out = trimmed;
+      }
+    }
+  } catch {
+    /* the browser wouldn't let us read the pixels: skip trimming */
+  }
+  const blob = await new Promise((resolve) => out.toBlob(resolve, "image/webp", quality));
   if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file; // not smaller, or WebP not supported
   return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
 }

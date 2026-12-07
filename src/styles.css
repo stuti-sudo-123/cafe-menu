@@ -676,7 +676,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 }
 
 .popular-card-img {
-  transform: scale(1.7);            /* bigger food, same card; try 1.5 to 2 */
+  transform: scale(2);            /* bigger food, same card; try 1.5 to 2 */
   transform-origin: center 50%;
 }
 
@@ -885,4 +885,41 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .welcome-info,
 .welcome-wrap {
   translate: 0 -28px;     /* moves both up together; raise to 40px for more */
+}
+.menu-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.menu-cat-img {
+  position: static !important;      /* stops it floating over the content below */
+  transform: none !important;
+  margin: 0 !important;
+  width: 96px;                      /* make these two smaller or bigger to taste */
+  height: 112px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-cat-img img {
+  position: static !important;
+  transform: none !important;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.menu-note { margin-top: 14px; }    /* a little gap under the picture */
+.popular-card-img {
+  width: 150px;
+  height: 150px;              /* every picture gets the same box: change both for bigger or smaller */
+  object-fit: contain;        /* the dish fills the box without being squashed */
+  transform: none;
+  margin: 0 auto 10px;
 }
