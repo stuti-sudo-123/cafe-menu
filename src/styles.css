@@ -923,3 +923,11 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   transform: none;
   margin: 0 auto 10px;
 }
+#cat-beverages-matcha-ube .menu-cat-img {
+  overflow: visible !important;       /* lets the enlarged picture show fully */
+}
+
+#cat-beverages-matcha-ube .menu-cat-img img {
+  transform: scale(1.7) !important;   /* from your screenshots the cup needs about 1.6 to 1.8 */
+  transform-origin: center center;
+}
