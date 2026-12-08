@@ -23,7 +23,8 @@
     };
 
     // Shown inside the dish sheet: the average, a few comments, and a small form to add your own rating.
-    export default function DishReviews({ item, stats }) {
+    // formOnly: just the rating form (used for rating the café itself); label: the small heading above the stars
+    export default function DishReviews({ item, stats, formOnly = false, label = "Rate this dish" }) {
     const [rating, setRating] = useState(0);
     const [name, setName] = useState("");
     const [comment, setComment] = useState("");
@@ -52,33 +53,37 @@
     const written = stats ? stats.list.filter((r) => r.comment).slice(0, 3) : [];
 
     return (
-        <section className="rv">
-        <h4 className="rv-title">Ratings &amp; reviews</h4>
+        <section className={`rv${formOnly ? " rv-plain" : ""}`}>
+        {!formOnly && (
+            <>
+            <h4 className="rv-title">Ratings &amp; reviews</h4>
 
-        {stats ? (
-            <div className="rv-summary">
-            <strong>{stats.avg}</strong>
-            <StarRow value={stats.avg} />
-            <span>{stats.count} {stats.count === 1 ? "rating" : "ratings"}</span>
-            </div>
-        ) : (
-            <p className="rv-none">No ratings yet. Be the first to rate it.</p>
+            {stats ? (
+                <div className="rv-summary">
+                <strong>{stats.avg}</strong>
+                <StarRow value={stats.avg} />
+                <span>{stats.count} {stats.count === 1 ? "rating" : "ratings"}</span>
+                </div>
+            ) : (
+                <p className="rv-none">No ratings yet. Be the first to rate it.</p>
+            )}
+
+            {written.map((r, i) => (
+                <blockquote className="rv-item" key={i}>
+                <StarRow value={r.rating} />
+                <p>{r.comment}</p>
+                <cite>{r.name || "A Chente guest"}</cite>
+                </blockquote>
+            ))}
+            </>
         )}
 
-        {written.map((r, i) => (
-            <blockquote className="rv-item" key={i}>
-            <StarRow value={r.rating} />
-            <p>{r.comment}</p>
-            <cite>{r.name || "A Chente guest"}</cite>
-            </blockquote>
-        ))}
-
         {state === "done" && <p className="rv-thanks">Thank you! Your review will appear once the café approves it.</p>}
-        {state === "seen" && <p className="rv-thanks">You've already rated this dish. Thank you!</p>}
+        {state === "seen" && <p className="rv-thanks">{formOnly ? "You've already rated your visit. Thank you!" : "You've already rated this dish. Thank you!"}</p>}
 
         {(state === "idle" || state === "sending" || state === "error") && (
             <form className="rv-form" onSubmit={submit}>
-            <p className="rv-label">Rate this dish</p>
+            <p className="rv-label">{label}</p>
             <div className="rv-pick" role="radiogroup" aria-label="Your rating">
                 {[1, 2, 3, 4, 5].map((n) => (
                 <button

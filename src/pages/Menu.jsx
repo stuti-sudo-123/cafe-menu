@@ -3,7 +3,7 @@ import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
 import LOGO from "../logo.js";
 import Gallery from "../Gallery.jsx";
-import DishReviews from "../DishReviews.jsx";
+import DishReviews, { StarRow } from "../DishReviews.jsx";
 
 // prices are shown as plain amounts, with no currency sign
 const rupee = (n) => `${n}`;
@@ -333,6 +333,67 @@ function DishSheet({ item, stats, onClose }) {
         <DishReviews key={item.name} item={item} stats={stats} />
       </div>
     </div>
+  );
+}
+
+// Guest reviews, shown after the Moments photos: the newest approved written reviews, a form to rate the visit
+// (it works like the one on each dish and waits for the café's approval), and a link to the café's Google reviews.
+const MAX_GUEST_REVIEWS = 6;
+const CAFE_REVIEW_NAME = "Chente (the café)"; // reviews of the café itself are stored under this name
+const GOOGLE_REVIEWS_URL = "https://www.google.com/search?sca_esv=1865cab94e9ee44b&sxsrf=AKL5yDj4u4_QvH5QiB7M3FSaOAk9AS9aAw:1796709912556&q=Chente+Surat&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c09hMhzZaTLg0VNt2DIsKOYA8VscM2txRYh00X83c6D5_ldTBGm-wNsfVSITK3MW7feBhPRXecTabWBcUIscSa1ZRPgH&uds=AE2AFgaxKANeDAjn-RbAtY6yXwet41Fso6LZfg-J79IHgOBKE2I-VGJXoSxlB_1igiKySjPSJJvaPQsRyNbvbBV1ZyHkttPlXNPC40Pb3CzcIfuzZb64NXY&sa=X&ved=2ahUKEwjLpOiAksOYAxVKs5UCHfCODJoQrrQLegQIJxAB&cshid=1796710000027791&biw=1536&bih=695&dpr=1.25";
+
+function GuestReviews({ reviews, onOpenDish }) {
+  const cards = reviews
+    .filter((r) => r.comment && r.comment.trim())
+    .slice(0, MAX_GUEST_REVIEWS)
+    .map((r, i) => ({
+      key: `${r.dish_name}-${r.created_at}-${i}`,
+      rating: r.rating,
+      text: r.comment,
+      by: r.name || "A Chente guest",
+      dish: r.dish_name === CAFE_REVIEW_NAME ? "" : r.dish_name,
+    }));
+
+  const count = reviews.length;
+  const avg = count ? (reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1) : null;
+
+  return (
+    <section className="guest-reviews" aria-labelledby="guest-reviews-title">
+      <h2 id="guest-reviews-title" className="gr-title">Reviews</h2>
+      <p className="gr-sub">{cards.length ? "kind words from our guests" : "be the first to tell us about your visit"}</p>
+      {avg && (
+        <p className="gr-summary">
+          <StarRow value={avg} />
+          <strong>{avg}</strong>
+          <span>from {count} {count === 1 ? "rating" : "ratings"} on this menu</span>
+        </p>
+      )}
+      {cards.length > 0 && (
+        <ul className="gr-list">
+          {cards.map((c) => (
+            <li className="gr-card" key={c.key}>
+              <StarRow value={c.rating} />
+              <p className="gr-text">{c.text}</p>
+              <p className="gr-by">
+                {c.by}
+                {c.dish && (
+                  <>
+                    {" · "}
+                    <button type="button" className="gr-dish" onClick={() => onOpenDish(c.dish)}>{c.dish}</button>
+                  </>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <DishReviews item={{ name: CAFE_REVIEW_NAME }} formOnly label="Rate your visit" />
+
+      <p className="gr-actions">
+        <a className="gr-google" href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer">Read our reviews on Google</a>
+      </p>
+    </section>
   );
 }
 
@@ -761,6 +822,17 @@ export default function Menu() {
       )}
 
       {!q && <Gallery />}
+
+      {/* guest reviews come right after the Moments photos */}
+      {!q && (
+        <GuestReviews
+          reviews={reviews}
+          onOpenDish={(name) => {
+            const hit = everything.find((e) => e.item.name === name);
+            if (hit) openSheet(hit.item);
+          }}
+        />
+      )}
 
       {/* the race strip and GST note close the page, after the photos */}
       {!q && activePart && (
