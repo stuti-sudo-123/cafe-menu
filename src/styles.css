@@ -986,3 +986,11 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .welcome-food img {
   scale: 0.60;     /* 1 = full size. Lower = smaller wheel photos */
 }
+.guest-reviews {
+  padding: 8px 25px 28px;          /* 25px matches the side padding of your menu column */
+  box-sizing: border-box;
+}
+
+@media (max-width: 380px) {
+  .guest-reviews { padding-left: 18px; padding-right: 18px; }   /* small phones: a bit tighter */
+}
