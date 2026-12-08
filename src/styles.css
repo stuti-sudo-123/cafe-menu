@@ -994,3 +994,12 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 @media (max-width: 380px) {
   .guest-reviews { padding-left: 18px; padding-right: 18px; }   /* small phones: a bit tighter */
 }
+html, body {
+  max-width: 100%;
+  overflow-x: clip;        /* stops sideways scrolling without breaking the sticky tabs */
+}
+@supports not (overflow: clip) {
+  html, body { overflow-x: hidden; }   /* older phones */
+}
+*, *::before, *::after { box-sizing: border-box; }
+img, svg, video, canvas, iframe { max-width: 100%; }
