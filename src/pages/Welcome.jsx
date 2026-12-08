@@ -1,69 +1,102 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { supabase } from "../supabase.js";
 import LOGO from "../logo.js";
 
-const FOODS = [
-  { name: "Avocado Toast", emoji: "🥑", bg: "#b7d59e", fg: "#456242", img: "/images/avocado-toast.webp", desc: "Toasted bread piled with creamy avocado. A slow, easy start to the day." },
-  { name: "Alfredo Pasta", emoji: "🍝", bg: "#fffffd", fg: "#456242", img: "/images/pasta.webp", desc: "Creamy pasta served with garlic bread, made for sharing and taking your time." },
-  { name: "Matcha Latte", emoji: "🍵", bg: "#d5e8c6", fg: "#3b5a37", img: "/images/Matcha.webp", desc: "Smooth, earthy matcha with milk, hot or iced." },
-  { name: "Peri Peri Fries", emoji: "🍟", bg: "#d0e2f3", fg: "#456242", img: "/images/french-fries.webp", desc: "Crisp, golden fries with a peri peri kick and a squeeze of lime." },
-  { name: "Mango Smoothie Bowl", emoji: "🥭", bg: "#e7f5d1", fg: "#456242", img: "/images/IMG_1868.webp", desc: "A cool, fruity bowl topped with berries and crunch." },
-  { name: "Savoury Croissant", emoji: "🥐", bg: "#e9f2f9", fg: "#456242", img: "/images/croisont.webp", desc: "A flaky croissant filled and served with a fresh salad." },
+// Built-in list: used until the dishes arrive from the admin page, and if they can't be loaded at all.
+// The real list is edited in /admin > "Welcome page dishes".
+const DEFAULT_FOODS = [
+  { name: "Avocado Toast", emoji: "🥑", bg: "#b7d59e", fg: "#456242", img: "/images/avocado-toast.png", desc: "Toasted bread piled with creamy avocado. A slow, easy start to the day." },
+  { name: "Alfredo Pasta", emoji: "🍝", bg: "#fffffd", fg: "#456242", img: "/images/pasta.png", desc: "Creamy pasta served with garlic bread, made for sharing and taking your time." },
+  { name: "Matcha Latte", emoji: "🍵", bg: "#d5e8c6", fg: "#3b5a37", img: "/images/Matcha.png", desc: "Smooth, earthy matcha with milk, hot or iced." },
+  { name: "Peri Peri Fries", emoji: "🍟", bg: "#d0e2f3", fg: "#456242", img: "/images/french-fries.png", desc: "Crisp, golden fries with a peri peri kick and a squeeze of lime." },
+  { name: "Mango Smoothie Bowl", emoji: "🥭", bg: "#e7f5d1", fg: "#456242", img: "/images/IMG_1868.png", desc: "A cool, fruity bowl topped with berries and crunch." },
+  { name: "Croissant Sandwich", emoji: "🥐", bg: "#e9f2f9", fg: "#456242", img: "/images/croisont.png", desc: "Fresh sandwich on a flaky croissant, served with a crisp salad." },
 ];
 
-// A dish picture, or a round emoji placeholder until the photo has been added.
+// A saved copy on the phone, so the wheel appears instantly on the next visit and works on a weak signal.
+const CACHE = "chente-welcome-v1";
+const readCache = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(CACHE));
+    return Array.isArray(list) && list.length >= 3 ? list : null;
+  } catch {
+    return null;
+  }
+};
+const writeCache = (list) => {
+  try {
+    localStorage.setItem(CACHE, JSON.stringify(list));
+  } catch {
+    /* storage blocked or full: fine */
+  }
+};
+
+// A dish picture, or a round emoji placeholder if the photo is missing.
 function WheelPic({ food }) {
   const [broken, setBroken] = useState(false);
-  if (broken) return <span className="welcome-emoji" aria-hidden="true">{food.emoji}</span>;
+  if (broken || !food.img) return <span className="welcome-emoji" aria-hidden="true">{food.emoji}</span>;
   return <img src={food.img} alt={food.name} decoding="async" draggable="false" onError={() => setBroken(true)} />;
 }
 
-const INTERVAL = 1650; // ms between slides
-const HOLD = 500;     // ms the wheel waits after a touch before it starts turning again
+const INTERVAL = 1800; // ms between slides
 
 export default function Welcome() {
   const menuLink = "/";
   const navigate = useNavigate();
 
-  const n = FOODS.length;
+  const [foods, setFoods] = useState(() => readCache() || DEFAULT_FOODS);
+  const n = foods.length;
   const step = 360 / n;
 
   // `tick` keeps increasing so the wheel always spins forward (no rewind at the end)
   const [tick, setTick] = useState(0);
-  const [hovering, setHovering] = useState(false); // a real mouse is resting on the wheel
-  const [holding, setHolding] = useState(false);   // a finger just touched it: wait a moment, then carry on
+  const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false); // true while the "View menu" animation plays
   const [origin, setOrigin] = useState({ x: "50%", y: "90%" });
-  const holdTimer = useRef(null);
   const active = tick % n;
 
+  // the dishes come from the admin page (table: welcome_items); fewer than 3 = keep the built-in list
   useEffect(() => {
-    if (hovering || holding || leaving) return;
+    supabase
+      .from("welcome_items")
+      .select("name, description, image, bg, fg")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true })
+      .then(({ data, error }) => {
+        if (error || !data) return; // no signal or table missing: keep what we have
+        if (data.length < 3) return;
+        const list = data.map((d) => ({
+          name: d.name,
+          emoji: "🍽️",
+          bg: d.bg,
+          fg: d.fg,
+          img: d.image,
+          desc: d.description || "",
+        }));
+        setFoods(list);
+        writeCache(list);
+      });
+  }, []);
+
+  // load every wheel photo at once, so none pops in while the wheel is turning
+  useEffect(() => {
+    foods.forEach((f) => {
+      if (!f.img) return;
+      const im = new Image();
+      im.src = f.img;
+      im.decode?.().catch(() => {});
+    });
+  }, [foods]);
+
+  useEffect(() => {
+    if (paused || leaving) return;
     const id = setInterval(() => setTick((t) => t + 1), INTERVAL);
     return () => clearInterval(id);
-  }, [hovering, holding, leaving]);
+  }, [paused, leaving]);
 
-  useEffect(() => () => clearTimeout(holdTimer.current), []);
-
-  useEffect(() => {
-  FOODS.forEach((f) => {
-    const im = new Image();
-    im.src = f.img;
-    im.decode?.().catch(() => {});
-  });
-}, []);
-  // Pause for a moment, then let the wheel start moving again by itself.
-  const holdFor = (ms) => {
-    setHolding(true);
-    clearTimeout(holdTimer.current);
-    holdTimer.current = setTimeout(() => setHolding(false), ms);
-  };
-
-  // Tapping an item brings it to the center (spinning forward), then the wheel carries on after a short wait
-  const goTo = (i) => {
-    setTick((t) => t + ((i - (t % n) + n) % n));
-    holdFor(HOLD);
-  };
+  // Tapping an item brings it to the center (spinning forward)
+  const goTo = (i) => setTick((t) => t + ((i - (t % n) + n) % n));
 
   // "View menu": the wheel flies away, the text slides out, and a cream circle grows from the
   // button until it fills the screen; then we open the menu, which fades in on the same cream.
@@ -83,41 +116,41 @@ export default function Welcome() {
 
   // Item i sits at angle i*step. We want the active one at 180deg (left side of the wheel).
   const rot = 180 - tick * step;
+  const current = foods[active] || foods[0];
 
   return (
     <div
       className={`welcome${leaving ? " is-leaving" : ""}`}
-      style={{ "--bg": FOODS[active].bg, "--fg": FOODS[active].fg }}
+      style={{ "--bg": current.bg, "--fg": current.fg }}
     >
       <header className="welcome-header">
         <img src={LOGO} alt="Chente" className="welcome-logo-img" />
       </header>
 
-      {/* Only a real mouse pauses the wheel while it hovers. A phone treats a tap as a hover that
-          never ends, which is what used to freeze it; a touch just waits a moment instead. */}
       <div
         className="welcome-stage"
-        onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
-        onPointerDown={(e) => e.pointerType !== "mouse" && holdFor(HOLD)}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
       >
         {/* Name + description of the item that is currently in the center */}
         <div className="welcome-info" aria-live="polite">
-          <h2 key={`t-${active}`} className="welcome-info-title">{FOODS[active].name}</h2>
-          <p key={`d-${active}`} className="welcome-info-desc">{FOODS[active].desc}</p>
+          <h2 key={`t-${active}`} className="welcome-info-title">{current.name}</h2>
+          <p key={`d-${active}`} className="welcome-info-desc">{current.desc}</p>
         </div>
-      <img
-        className="welcome-scene"
-        src="/images/chente/tortoise-hare-scene.webp"
-        alt=""
-        draggable="false"
-      />
+
+        <img
+          className="welcome-scene"
+          src="/images/chente/tortoise-hare-scene.webp"
+          alt=""
+          draggable="false"
+        />
+
         <div className="welcome-wrap">
           <div className="welcome-wheel">
             <div className="welcome-ring" />
             <div className="welcome-orbit" style={{ "--rot": `${rot}deg` }}>
-              {FOODS.map((f, i) => (
-                <div key={f.name} className="welcome-slot" style={{ "--a": `${i * step}deg` }}>
+              {foods.map((f, i) => (
+                <div key={`${i}-${f.name}`} className="welcome-slot" style={{ "--a": `${i * step}deg` }}>
                   <button
                     type="button"
                     className={`welcome-food ${i === active ? "is-active" : ""}`}

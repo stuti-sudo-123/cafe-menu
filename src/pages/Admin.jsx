@@ -3,6 +3,8 @@ import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
 import LOGO from "../logo.js";
 import ReviewsEditor from "../ReviewsEditor.jsx";
+import WelcomeEditor, { COLOURS as WHEEL_COLOURS } from "../WelcomeEditor.jsx";
+import { MAX_ORIGINAL, MAX_UPLOADED, shrinkImage } from "../imageTools.js";
 
 const PARTS = [
   { id: "beverages", label: "Beverages" },
@@ -27,75 +29,15 @@ const BLANK = {
   popular: false,
   image: "",
   pop_theme: "",
+  wheel: false,
+  wheel_line: "",
+  wheel_bg: "#fffffd",
+  wheel_fg: "#456242",
 };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "dish";
 
 const NOT_ALLOWED = "You're not allowed to change the menu. Check the admin email you put in the SQL.";
-
-const MAX_ORIGINAL = 15 * 1024 * 1024; // the photo you choose can be up to 15 MB (straight from a phone is fine)
-const MAX_UPLOADED = 2 * 1024 * 1024; // after shrinking, what is stored must be under 2 MB (it will be far smaller)
-
-// Shrinks a photo in the browser before it is uploaded: resized to maxWidth and converted to WebP.
-// Keeps see-through backgrounds. If the browser can't do it, the original is uploaded unchanged.
-async function shrinkImage(file, maxWidth = 700, quality = 0.82) {
-  let bitmap = null;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); // respects the phone's rotation
-  } catch {
-    try {
-      bitmap = await createImageBitmap(file);
-    } catch {
-      return file;
-    }
-  }
-  const scale = Math.min(1, maxWidth / bitmap.width);
-  const w = Math.max(1, Math.round(bitmap.width * scale));
-  const h = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  if (bitmap.close) bitmap.close();
-
-  // Cut off the empty see-through border around a cut-out dish, so every dish photo fills its frame
-  // the same way (otherwise a photo with a wide empty margin looks smaller than one without).
-  let out = canvas;
-  try {
-    const { data } = ctx.getImageData(0, 0, w, h);
-    let minX = w, minY = h, maxX = -1, maxY = -1;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (data[(y * w + x) * 4 + 3] > 30) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (maxX >= 0) {
-      const pad = Math.round(Math.max(w, h) * 0.03); // a little breathing room so shadows aren't clipped
-      const x0 = Math.max(0, minX - pad);
-      const y0 = Math.max(0, minY - pad);
-      const cw = Math.min(w - 1, maxX + pad) - x0 + 1;
-      const ch = Math.min(h - 1, maxY + pad) - y0 + 1;
-      if (cw < w * 0.97 || ch < h * 0.97) { // only when there is real empty space (ordinary photos are left alone)
-        const trimmed = document.createElement("canvas");
-        trimmed.width = cw;
-        trimmed.height = ch;
-        trimmed.getContext("2d").drawImage(canvas, x0, y0, cw, ch, 0, 0, cw, ch);
-        out = trimmed;
-      }
-    }
-  } catch {
-    /* the browser wouldn't let us read the pixels: skip trimming */
-  }
-  const blob = await new Promise((resolve) => out.toBlob(resolve, "image/webp", quality));
-  if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file; // not smaller, or WebP not supported
-  return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
-}
 
 /* ---------------- login ---------------- */
 function Login() {
@@ -134,7 +76,7 @@ function Login() {
 }
 
 /* ---------------- add / edit form ---------------- */
-function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
+function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCancel }) {
   const [f, setF] = useState(initial);
   const [file, setFile] = useState(null);
   const set = (key, value) => setF((prev) => ({ ...prev, [key]: value }));
@@ -203,6 +145,41 @@ function DishForm({ initial, categories, groups, busy, onSave, onCancel }) {
           Spicy
         </label>
       </div>
+
+      {wheelReady && (
+        <div className="check-row">
+          <label>
+            <input type="checkbox" checked={f.wheel} onChange={(e) => set("wheel", e.target.checked)} />
+            Show on the welcome page wheel
+          </label>
+        </div>
+      )}
+
+      {wheelReady && f.wheel && (
+        <div className="pop-box">
+          <p className="admin-hint">
+            The wheel uses this dish's name, its photo (add it in the Photo box below) and the line here. Keep 4 to 8 dishes on the wheel.
+          </p>
+          <label>Line shown under the name on the welcome page (optional: the description is used if this is empty)</label>
+          <textarea rows={2} maxLength={160} value={f.wheel_line} onChange={(e) => set("wheel_line", e.target.value)} />
+
+          <label style={{ marginTop: 12 }}>Background colour on the welcome page</label>
+          <div className="theme-row">
+            {WHEEL_COLOURS.map((c) => (
+              <button
+                key={c.bg}
+                type="button"
+                className={`theme-chip${(f.wheel_bg || "").toLowerCase() === c.bg ? " on" : ""}`}
+                style={{ background: c.bg, color: c.fg }}
+                onClick={() => setF((prev) => ({ ...prev, wheel_bg: c.bg, wheel_fg: c.fg }))}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {!shownImage && <p className="error">Add a photo below, otherwise a plate emoji shows on the wheel.</p>}
+        </div>
+      )}
 
       <div className="check-row">
         <label>
@@ -513,6 +490,57 @@ export default function Admin() {
     if (session) load();
   }, [session]);
 
+  // the welcome page wheel (table: welcome_items). wheelReady stays false until welcome_setup.sql has been run.
+  const [wheelRows, setWheelRows] = useState([]);
+  const [wheelReady, setWheelReady] = useState(false);
+
+  async function loadWheel() {
+    const { data, error } = await supabase
+      .from("welcome_items")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true });
+    if (error) {
+      setWheelReady(false);
+      return;
+    }
+    setWheelRows(data || []);
+    setWheelReady(true);
+  }
+  useEffect(() => {
+    if (session) loadWheel();
+  }, [session]);
+
+  const sameName = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+  const wheelFor = (r) => wheelRows.find((w) => sameName(w.name, r.name));
+
+  // keeps the wheel in step with a dish's "Show on the welcome page wheel" option
+  async function syncWheel({ f, name, oldName, image }) {
+    const existing = wheelRows.find((w) => sameName(w.name, oldName)) || wheelRows.find((w) => sameName(w.name, name));
+    let result = { data: [{}], error: null };
+    if (!f.wheel) {
+      if (existing) result = await supabase.from("welcome_items").delete().eq("id", existing.id).select();
+    } else {
+      const row = {
+        name,
+        description: (f.wheel_line.trim() || f.description.trim()).slice(0, 160),
+        image: image || "",
+        bg: f.wheel_bg,
+        fg: f.wheel_fg,
+      };
+      if (existing) {
+        result = await supabase.from("welcome_items").update(row).eq("id", existing.id).select();
+      } else {
+        const last = Math.max(0, ...wheelRows.map((w) => w.sort_order || 0));
+        result = await supabase.from("welcome_items").insert({ ...row, sort_order: last + 10 }).select();
+      }
+    }
+    if (result.error || !result.data || result.data.length === 0) {
+      setErr("The dish was saved, but the welcome wheel couldn't be updated" + (result.error ? ": " + result.error.message : "."));
+    }
+    await loadWheel();
+  }
+
   const upd = (id, patch) => supabase.from("menu_items").update(patch).eq("id", id).select();
 
   // Runs one or more database calls, shows a message, then reloads the list.
@@ -590,14 +618,23 @@ export default function Admin() {
     } else {
       ok = await exec([upd(editing, row)], "Saved.");
     }
+    if (ok && wheelReady) {
+      const before = editing === "new" ? null : rows.find((r) => r.id === editing);
+      await syncWheel({ f, name: row.name, oldName: before ? before.name : null, image });
+    }
     if (ok) setEditing(null);
   }
 
   const toggle = (item, field) => exec([upd(item.id, { [field]: !item[field] })]);
 
-  const remove = (item) => {
+  const remove = async (item) => {
     if (!window.confirm(`Delete "${item.name}"?`)) return;
-    exec([supabase.from("menu_items").delete().eq("id", item.id).select()], "Deleted.");
+    const ok = await exec([supabase.from("menu_items").delete().eq("id", item.id).select()], "Deleted.");
+    const onWheel = wheelFor(item);
+    if (ok && onWheel) {
+      await supabase.from("welcome_items").delete().eq("id", onWheel.id); // a deleted dish leaves the wheel too
+      await loadWheel();
+    }
   };
 
   // Swap position with the neighbour in the same tab.
@@ -634,6 +671,10 @@ export default function Admin() {
     popular: !!r.popular,
     image: r.image || "",
     pop_theme: r.pop_theme || "",
+    wheel: !!wheelFor(r),
+    wheel_line: wheelFor(r)?.description || "",
+    wheel_bg: wheelFor(r)?.bg || "#fffffd",
+    wheel_fg: wheelFor(r)?.fg || "#456242",
   });
 
   return (
@@ -658,6 +699,7 @@ export default function Admin() {
             initial={BLANK}
             categories={categories}
             groups={groups}
+            wheelReady={wheelReady}
             busy={busy}
             onSave={save}
             onCancel={() => setEditing(null)}
@@ -698,6 +740,7 @@ export default function Admin() {
                         initial={asForm(r)}
                         categories={categories}
                         groups={groups}
+                        wheelReady={wheelReady}
                         busy={busy}
                         onSave={save}
                         onCancel={() => setEditing(null)}
@@ -713,6 +756,7 @@ export default function Admin() {
                               {r.premium ? " · ★ Chef's Choice" : ""}
                               {r.popular ? " · Popular pick" : ""}
                               {r.image ? " · Photo" : ""}
+                              {wheelFor(r) ? " · Welcome wheel" : ""}
                               {r.available === false ? " · Sold out" : ""}
                             </span>
                           </div>
@@ -741,6 +785,8 @@ export default function Admin() {
           </div>
         );
       })}
+
+      <WelcomeEditor />
 
       <GalleryEditor />
     </div>
