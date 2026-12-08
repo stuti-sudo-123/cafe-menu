@@ -676,7 +676,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 }
 
 .popular-card-img {
-  transform: scale(2);            /* bigger food, same card; try 1.5 to 2 */
+  transform: scale(1.7);            /* bigger food, same card; try 1.5 to 2 */
   transform-origin: center 50%;
 }
 
