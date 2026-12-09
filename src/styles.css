@@ -1268,3 +1268,42 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   background: #456242;
   color: #fffffd;
 }
+/* Google Reviews button */
+.gr-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 15px 26px;
+  border-radius: 50px;
+
+  background: #456242;
+  color: #ffffff;
+
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+
+  border: 1px solid #456242;
+  transition: all 0.25s ease;
+}
+
+/* Hover effect */
+.gr-google:hover {
+  background: #344b32;
+  border-color: #344b32;
+  transform: translateY(-2px);
+}
+
+/* Keyboard accessibility */
+.gr-google:focus-visible {
+  outline: 3px solid #d0e2f3;
+  outline-offset: 4px;
+}
+
+/* Button container */
+.gr-actions {
+  text-align: center;
+  margin-top: 24px;
+}
