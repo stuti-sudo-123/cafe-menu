@@ -400,6 +400,40 @@ function GuestReviews({ reviews, onOpenDish }) {
   );
 }
 
+// Website credits: development by Stuti Gupta; client communication and coordination by Bazaar Branding.
+const CREDIT_URL = "https://www.instagram.com/bazaar.branding/";
+
+function Credit() {
+  return (
+    <section className="menu-credit" aria-label="Website credits">
+      <p className="credit-kicker">website credits</p>
+
+      <div className="credit-developer">
+        <span className="credit-label">Designed &amp; Developed by</span>
+        <strong>Stuti Gupta</strong>
+      </div>
+
+      <div className="credit-divider" aria-hidden="true" />
+
+      <div className="credit-agency">
+        <span className="credit-label">Client Communication &amp; Coordination</span>
+        <a
+          href={CREDIT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="credit-brand"
+          aria-label="Bazaar Branding on Instagram"
+        >
+          <img src="/images/bazaar/bazaar-mark.png" alt="Bazaar Branding logo" loading="lazy" />
+          <strong>Bazaar Branding</strong>
+        </a>
+      </div>
+
+      <p className="credit-love">Made with care ♡</p>
+    </section>
+  );
+}
+
 function Dish({ item, where, stats, onOpen }) {
   return (
     <li className={`dish reveal ${item.available ? "" : "dish-soldout"}`}>
@@ -840,7 +874,10 @@ export default function Menu() {
         />
       )}
 
-      {/* the race strip and GST note close the page, after the photos */}
+      {/* website credits appear after Reviews */}
+      {!q && <Credit />}
+
+      {/* the race strip and GST note close the page */}
       {!q && activePart && (
         <footer className="menu-foot">
           <img src="/images/chente/race-strip.png" alt="" loading="lazy" />

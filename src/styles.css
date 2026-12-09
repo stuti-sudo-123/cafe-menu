@@ -1021,3 +1021,113 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   background: rgba(69, 98, 66, 0.1);   /* soft green tint, works on every page colour */
   color: var(--page-fg);
 }
+
+/* =========================================
+   Website Credits
+   ========================================= */
+
+.menu-credit {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  margin: 30px auto 24px;
+  padding: 26px 20px;
+  text-align: center;
+
+  background: var(--mint-tint);
+  color: var(--green-deep);
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+}
+
+.credit-kicker {
+  margin: 0 0 22px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.credit-developer,
+.credit-agency {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.credit-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.credit-developer strong {
+  font-family: var(--font-head);
+  font-size: 25px;
+  font-weight: 600;
+  color: var(--green-deep);
+}
+
+.credit-divider {
+  width: 55px;
+  margin: 20px auto;
+  border-top: 2px dotted var(--green);
+  opacity: 0.4;
+}
+
+.credit-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  color: var(--green-deep);
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.credit-brand img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.credit-brand strong {
+  font-family: var(--font-head);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.credit-brand:hover {
+  opacity: 0.7;
+}
+
+.credit-brand:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+
+.credit-love {
+  margin: 22px 0 0;
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--muted);
+}
+
+@media (max-width: 380px) {
+  .menu-credit {
+    padding: 22px 14px;
+  }
+
+  .credit-developer strong {
+    font-size: 22px;
+  }
+
+  .credit-brand strong {
+    font-size: 19px;
+  }
+}
