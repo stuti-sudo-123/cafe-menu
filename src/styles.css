@@ -1131,3 +1131,106 @@ img, svg, video, canvas, iframe { max-width: 100%; }
     font-size: 19px;
   }
 }
+/* the round badge that closes the menu */
+.menu-badge { display: block; width: 150px; height: auto; margin: 0 auto 26px; }
+
+/* =====================================================================
+   Bazaar Branding website credit
+   ===================================================================== */
+.menu-credit {
+  position: relative;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  margin: 30px auto 24px;
+  padding: 28px 22px 22px;
+  overflow: hidden;
+  text-align: center;
+  color: var(--green-deep);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.9), transparent 34%),
+    linear-gradient(145deg, #f5f8ef, #edf4e7);
+  border: 1px solid rgba(82, 104, 71, 0.18);
+  border-radius: 24px;
+  box-shadow: 0 10px 28px rgba(52, 69, 47, 0.08);
+}
+.menu-credit::before,
+.menu-credit::after {
+  content: "";
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border: 1px solid rgba(82, 104, 71, 0.09);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.menu-credit::before { top: -72px; left: -55px; }
+.menu-credit::after { right: -65px; bottom: -76px; }
+.credit-logo {
+  display: block;
+  width: auto;
+  max-width: 150px;
+  height: 54px;
+  object-fit: contain;
+  margin: 0 auto 17px;
+}
+.credit-tagline {
+  max-width: 340px;
+  margin: 0 auto 15px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--green-deep);
+}
+.credit-description {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.credit-description strong { color: var(--green-deep); font-weight: 700; }
+.credit-expert { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
+.credit-divider {
+  width: 54px;
+  margin: 19px auto;
+  border-top: 2px dotted var(--green);
+  opacity: 0.48;
+}
+.credit-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.credit-contact > strong {
+  margin-bottom: 2px;
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--green-deep);
+}
+.credit-contact a {
+  color: var(--green-deep);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: opacity 0.2s ease;
+}
+.credit-contact a:hover { opacity: 0.72; text-decoration: underline; }
+.credit-contact a:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; border-radius: 3px; }
+.credit-made-with-care {
+  margin: 20px 0 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.credit-made-with-care span { color: #c66d68; font-size: 14px; }
+@media (max-width: 380px) {
+  .menu-credit { padding: 24px 17px 19px; }
+  .credit-tagline { font-size: 15px; }
+  .credit-description, .credit-contact { font-size: 13px; }
+  .credit-logo { height: 48px; }
+}

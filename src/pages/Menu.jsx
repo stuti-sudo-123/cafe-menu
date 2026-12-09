@@ -400,36 +400,33 @@ function GuestReviews({ reviews, onOpenDish }) {
   );
 }
 
-// Website credits: development by Stuti Gupta; client communication and coordination by Bazaar Branding.
-const CREDIT_URL = "https://www.instagram.com/bazaar.branding/";
-
+// Website credit and contact details for Bazaar Branding.
 function Credit() {
   return (
-    <section className="menu-credit" aria-label="Website credits">
-      <p className="credit-kicker">website credits</p>
+    <section className="menu-credit" aria-label="Website credits and contact information">
+      <img
+        className="credit-logo"
+        src="/images/bazaar/bazaar-mark.png"
+        alt="Bazaar Branding"
+        loading="lazy"
+      />
 
-      <div className="credit-developer">
-        <span className="credit-label">Designed &amp; Developed by</span>
-        <strong>Stuti Gupta</strong>
-      </div>
+      <p className="credit-tagline">Every Dish Has A Story.</p>
+
+      <p className="credit-description">
+        Built by <strong>Bazaar Branding Team</strong>
+        <span className="credit-expert">(Tech: Stuti Gupta)</span>
+      </p>
 
       <div className="credit-divider" aria-hidden="true" />
 
-      <div className="credit-agency">
-        <span className="credit-label">Client Communication &amp; Coordination</span>
-        <a
-          href={CREDIT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="credit-brand"
-          aria-label="Bazaar Branding on Instagram"
-        >
-          <img src="/images/bazaar/bazaar-mark.png" alt="Bazaar Branding logo" loading="lazy" />
-          <strong>Bazaar Branding</strong>
-        </a>
+      <div className="credit-contact">
+        <strong>Get in touch</strong>
+        <a href="tel:9630903282">9630903282</a>
+        <a href="mailto:bazaarbranding471201@gmail.com">bazaarbranding471201@gmail.com</a>
       </div>
 
-      <p className="credit-love">Made with care ♡</p>
+      <p className="credit-made-with-care">Made with <span aria-label="love">♥</span></p>
     </section>
   );
 }
