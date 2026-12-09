@@ -1234,3 +1234,17 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   .credit-description, .credit-contact { font-size: 13px; }
   .credit-logo { height: 48px; }
 }
+/* Rating text in black */
+.popular-card-rating {
+  color: #000 !important;
+}
+
+.rv-summary strong {
+  color: #000 !important;
+}
+
+/* Keep rating stars golden */
+.popular-card-rating span,
+.rv-stars span.on {
+  color: var(--sheet-gold, #b8860b) !important;
+}
