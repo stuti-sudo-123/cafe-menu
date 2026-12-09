@@ -1248,3 +1248,23 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .rv-stars span.on {
   color: var(--sheet-gold, #b8860b) !important;
 }
+
+.gr-toggle {
+  display: block;
+  margin: 20px auto 28px;
+  padding: 10px 22px;
+  border: 1px solid var(--page-fg, #456242);
+  border-radius: 30px;
+  background: transparent;
+  color: #456242;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.gr-toggle:hover {
+  background: #456242;
+  color: #fffffd;
+}
