@@ -1011,3 +1011,13 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   white-space: normal;
   text-wrap: balance;
 }
+.gst-note {
+  margin: 10px 0 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: rgba(69, 98, 66, 0.1);   /* soft green tint, works on every page colour */
+  color: var(--page-fg);
+}

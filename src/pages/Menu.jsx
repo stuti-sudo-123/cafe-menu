@@ -340,7 +340,10 @@ function DishSheet({ item, stats, onClose }) {
 // (it works like the one on each dish and waits for the café's approval), and a link to the café's Google reviews.
 const MAX_GUEST_REVIEWS = 6;
 const CAFE_REVIEW_NAME = "Chente (the café)"; // reviews of the café itself are stored under this name
-const GOOGLE_REVIEWS_URL = "https://www.google.com/search?sca_esv=1865cab94e9ee44b&sxsrf=AKL5yDj4u4_QvH5QiB7M3FSaOAk9AS9aAw:1796709912556&q=Chente+Surat&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c09hMhzZaTLg0VNt2DIsKOYA8VscM2txRYh00X83c6D5_ldTBGm-wNsfVSITK3MW7feBhPRXecTabWBcUIscSa1ZRPgH&uds=AE2AFgaxKANeDAjn-RbAtY6yXwet41Fso6LZfg-J79IHgOBKE2I-VGJXoSxlB_1igiKySjPSJJvaPQsRyNbvbBV1ZyHkttPlXNPC40Pb3CzcIfuzZb64NXY&sa=X&ved=2ahUKEwjLpOiAksOYAxVKs5UCHfCODJoQrrQLegQIJxAB&cshid=1796710000027791&biw=1536&bih=695&dpr=1.25";
+// Opens the café's Google listing. Trimmed from the longer link: only the search words (q) and the listing id (si) are kept;
+// the rest of that link was temporary session data from one search.
+const GOOGLE_REVIEWS_URL =
+  "https://www.google.com/search?q=Chente+Surat&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c09hMhzZaTLg0VNt2DIsKOYA8VscM2txRYh00X83c6D5_ldTBGm-wNsfVSITK3MW7feBhPRXecTabWBcUIscSa1ZRPgH";
 
 function GuestReviews({ reviews, onOpenDish }) {
   const cards = reviews
@@ -690,6 +693,9 @@ export default function Menu() {
           </button>
         )}
       </div>
+
+      {/* GST notice at the top, where guests will actually see it (it is also repeated in the footer) */}
+      <p className="gst-note" role="note">All prices are exclusive of applicable GST</p>
 
       {loading && <p className="loading">Loading menu...</p>}
       {loadError && (
