@@ -1003,3 +1003,11 @@ html, body {
 }
 *, *::before, *::after { box-sizing: border-box; }
 img, svg, video, canvas, iframe { max-width: 100%; }
+.welcome-info-title,
+.welcome-info-title * {
+  overflow-wrap: normal !important;   /* breaks only between words, never inside one */
+  word-break: normal !important;
+  hyphens: none !important;
+  white-space: normal;
+  text-wrap: balance;
+}

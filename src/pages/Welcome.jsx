@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabase.js";
 import LOGO from "../logo.js";
@@ -55,6 +55,26 @@ export default function Welcome() {
   const [leaving, setLeaving] = useState(false); // true while the "View menu" animation plays
   const [origin, setOrigin] = useState({ x: "50%", y: "90%" });
   const active = tick % n;
+
+  // The dish name never breaks inside a word: if its longest word is wider than the column,
+  // the text shrinks a little until every word fits (the CSS only allows line breaks between words).
+  const titleRef = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = titleRef.current;
+      if (!el) return;
+      el.style.fontSize = ""; // start from the size set in the CSS
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 1 && size > 16) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [tick % foods.length, foods]);
 
   // the dishes come from the admin page (table: welcome_items); fewer than 3 = keep the built-in list
   useEffect(() => {
@@ -134,7 +154,7 @@ export default function Welcome() {
       >
         {/* Name + description of the item that is currently in the center */}
         <div className="welcome-info" aria-live="polite">
-          <h2 key={`t-${active}`} className="welcome-info-title">{current.name}</h2>
+          <h2 key={`t-${active}`} ref={titleRef} className="welcome-info-title">{current.name}</h2>
           <p key={`d-${active}`} className="welcome-info-desc">{current.desc}</p>
         </div>
 
