@@ -1307,3 +1307,21 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   text-align: center;
   margin-top: 24px;
 }
+/* Labels from the menu data: every word starts with a capital letter */
+.menu-group-title,
+.popular-title,
+.menu-switch button,
+.menu-tab,
+.dish-where,
+.sheet-cat {
+  text-transform: capitalize !important;
+}
+
+/* Sentences: written with a capital at the start, so just stop forcing lowercase */
+.hero-kicker,
+.gr-sub,
+.menu-legend,
+.menu-note,
+.menu-group-note {
+  text-transform: none !important;
+}

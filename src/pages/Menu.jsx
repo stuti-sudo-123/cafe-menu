@@ -404,7 +404,7 @@ function Hero({ special }) {
         ) : (
           <>
             <p className="hero-kicker">
-              welcome to chente
+              Welcome to Chente
             </p>
 
             <h2 className="hero-title">
@@ -593,8 +593,8 @@ function GuestReviews({ reviews, onOpenDish }) {
 
       <p className="gr-sub">
         {allCards.length
-          ? "kind words from our guests"
-          : "be the first to tell us about your visit"}
+          ? "Kind words from our guests"
+          : "Be the first to tell us about your visit"}
       </p>
 
       {avg && (
@@ -1480,12 +1480,12 @@ export default function Menu() {
                     <div className="menu-legend">
                       <span>
                         <i className="tag">J</i>
-                        available in Jain
+                        Available in Jain
                       </span>
 
                       <span>
                         <i className="tag">S</i>
-                        spicy
+                        Spicy
                       </span>
                     </div>
                   )}

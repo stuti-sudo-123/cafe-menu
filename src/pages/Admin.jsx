@@ -37,6 +37,9 @@ const BLANK = {
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "dish";
 
+// "the slow race" -> "The Slow Race": every word starts with a capital letter (used for captions, categories and groups)
+const titleCase = (s) => s.replace(/(^|[\s(\-/])([a-z])/g, (m, pre, ch) => pre + ch.toUpperCase());
+
 const NOT_ALLOWED = "You're not allowed to change the menu. Check the admin email you put in the SQL.";
 
 /* ---------------- login ---------------- */
@@ -379,7 +382,7 @@ function GalleryEditor() {
     const last = Math.max(0, ...photos.map((p) => p.sort_order || 0));
     const { data, error } = await supabase
       .from("gallery_photos")
-      .insert({ image_url: url, caption: caption.trim(), sort_order: last + 10 })
+      .insert({ image_url: url, caption: titleCase(caption.trim()), sort_order: last + 10 })
       .select();
     setBusy(false);
     if (error || !data || data.length === 0) {
@@ -394,7 +397,7 @@ function GalleryEditor() {
   }
 
   const saveCaption = (p) =>
-    exec([supabase.from("gallery_photos").update({ caption: (drafts[p.id] ?? p.caption).trim() }).eq("id", p.id).select()], "Caption saved.").then(
+    exec([supabase.from("gallery_photos").update({ caption: titleCase((drafts[p.id] ?? p.caption).trim()) }).eq("id", p.id).select()], "Caption saved.").then(
       (ok) => ok && setDrafts((d) => { const n = { ...d }; delete n[p.id]; return n; })
     );
 
@@ -406,6 +409,13 @@ function GalleryEditor() {
       if (stored) supabase.storage.from("menu-images").remove([decodeURIComponent(stored)]);
     }
   }
+
+  // one click: every existing caption gets a capital letter on each word
+  const capitaliseAll = () =>
+    exec(
+      photos.map((p) => supabase.from("gallery_photos").update({ caption: titleCase((p.caption || "").trim()) }).eq("id", p.id).select()),
+      "All captions now start with capital letters."
+    );
 
   function move(p, dir) {
     const other = photos[photos.findIndex((x) => x.id === p.id) + dir];
@@ -432,6 +442,12 @@ function GalleryEditor() {
         <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={40} />
         <button className="btn" disabled={busy || !file}>{busy ? "Working..." : "Add photo"}</button>
       </form>
+
+      {photos.length > 0 && (
+        <button type="button" className="btn-secondary" style={{ marginTop: 12 }} disabled={busy} onClick={capitaliseAll}>
+          Capitalise all captions
+        </button>
+      )}
 
       <div className="gal-list">
         {photos.length === 0 && <p className="admin-hint">No photos yet. The Moments section stays hidden until you add one.</p>}
@@ -589,8 +605,8 @@ export default function Admin() {
     }
     const row = {
       section: f.section,
-      category: f.category.trim(),
-      grp: f.grp.trim() || null,
+      category: titleCase(f.category.trim()),
+      grp: f.grp.trim() ? titleCase(f.grp.trim()) : null,
       name: f.name.trim(),
       description: f.description.trim(),
       story: f.story.trim(),
