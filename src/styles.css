@@ -1325,3 +1325,106 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 .menu-group-note {
   text-transform: none !important;
 }
+
+/* ===== Chef's Choice ===== */
+.dish-pick,
+.sheet-pick {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f6dc8b !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #5a4300 !important;
+  -webkit-text-fill-color: #5a4300 !important;   /* fixes text that was invisible */
+  text-shadow: none !important;
+  opacity: 1 !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.28);
+}
+.sheet-pick {
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  margin-bottom: 8px;
+}
+/* ===== New Arrival ===== */
+.na {
+  --na-size: clamp(2.5rem, 11.5vw, 3.5rem);
+  position: relative;
+  margin: 26px 0 14px;
+  padding: 20px 18px 18px;
+  border-radius: 28px;
+  background: #e7f5d1;                 /* soft lime from the brand tints */
+}
+
+.na-title {
+  position: relative; z-index: 3; margin: 0 0 14px; pointer-events: none;
+  font-family: "Fredoka", "Space Grotesk", system-ui, sans-serif;
+  font-weight: 600; font-synthesis: none;
+  font-size: var(--na-size); line-height: 1; letter-spacing: 0.01em;
+  text-transform: none !important;     /* "New" and "Arrival", not all capitals */
+  color: #456242;
+}
+.na-word { display: block; }            /* "Arrival" under "New" */
+.na-word span {
+  display: inline-block;
+  animation: na-bob 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+@keyframes na-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+.na-bunny {
+  position: absolute; z-index: 3; top: 12px; right: 16px;
+  width: clamp(76px, 24vw, 104px); height: auto; pointer-events: none;
+  transform-origin: 50% 100%; animation: na-hop 2.8s ease-in-out infinite;
+}
+@keyframes na-hop {
+  0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+  62% { transform: translateY(0) scale(1.06, 0.92); }
+  75% { transform: translateY(-12px) scale(0.97, 1.04); }
+  88% { transform: translateY(0) scale(1.05, 0.94); }
+}
+
+.na-spark { position: absolute; z-index: 3; left: auto; font-style: normal; color: #e0a92a; pointer-events: none; animation: na-twinkle 1.8s ease-in-out infinite; }
+.na-spark-1 { top: 14px; right: calc(clamp(76px, 24vw, 104px) + 28px); font-size: 1.1rem; }
+.na-spark-2 { top: 84px; right: 8px; font-size: 0.85rem; animation-delay: 0.6s; }
+@keyframes na-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0); }
+  50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+
+.na-list {
+  position: relative; z-index: 2; list-style: none; margin: 0; padding: 0;
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.na-list::-webkit-scrollbar { display: none; }
+.na-list li { flex: 0 0 auto; scroll-snap-align: start; }
+
+.na-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 150px; padding: 14px 10px 12px; border: 0; border-radius: 20px; cursor: pointer;
+  background: #fffffd; color: #456242; font: inherit; text-align: center;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.na-badge {
+  position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  background: #456242; color: #fffffd;
+}
+.na-img { width: 112px; height: 112px; object-fit: contain; margin-top: 12px; }
+.na-emoji { display: grid; place-items: center; height: 112px; font-size: 3.2rem; margin-top: 12px; }
+.na-name { font-size: 1rem; line-height: 1.2; }
+.na-price { font-weight: 600; opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .na-word span, .na-bunny, .na-spark { animation: none; }
+}

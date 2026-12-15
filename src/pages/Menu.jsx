@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase.js";
 import { THEMES, THEME_KEYS } from "../popularThemes.js";
 import LOGO from "../logo.js";
+import "@fontsource/fredoka/latin-600.css"; // the rounded, friendly font for the New Arrival headline
 import Gallery from "../Gallery.jsx";
 import DishReviews, { StarRow } from "../DishReviews.jsx";
 
@@ -99,7 +100,7 @@ const writeCache = (key, value) => {
 };
 
 const MENU_COLUMNS =
-  "id, section, category, grp, name, description, story, price, price_text, jain, spicy, premium, available, popular, image, pop_theme";
+  "id, section, category, grp, name, description, story, price, price_text, jain, spicy, premium, available, popular, image, pop_theme, new_arrival";
 
 const LOAD_TIMEOUT_MS = 12000;
 
@@ -154,6 +155,7 @@ function buildSections(rows) {
           popular: !!r.popular,
           image: r.image || "",
           theme: r.pop_theme || "",
+          isNew: !!r.new_arrival,
           story: r.story || "",
         });
       });
@@ -725,6 +727,60 @@ function Credit() {
       <p className="credit-made-with-care">
         Made with <span aria-label="love">♥</span>
       </p>
+    </section>
+  );
+}
+
+// ---- New Arrival: a big headline with the new dishes' cards overlapping it ----
+
+const MAX_NEW = 8;
+
+function NewArrivals({ items, onOpen }) {
+  if (!items.length) return null;
+
+  return (
+    <section className="na" aria-label="New arrivals">
+      <h2 className="na-title" aria-label="New Arrival">
+        {["New", "Arrival"].map((word, w) => (
+          <span className="na-word" key={word} aria-hidden="true">
+            {word.split("").map((ch, i) => (
+              <span key={i} style={{ "--i": i + w * 3 }}>{ch}</span>
+            ))}
+          </span>
+        ))}
+      </h2>
+
+      <img className="na-bunny" src="/images/chente/hare.png" alt="" draggable="false" />
+      <i className="na-spark na-spark-1" aria-hidden="true">✦</i>
+      <i className="na-spark na-spark-2" aria-hidden="true">✦</i>
+
+      <ul className="na-list">
+        {items.map((item) => {
+          const t = THEMES[item.theme] || THEMES[item.world] || THEMES[THEME_KEYS[0]];
+
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="na-card"
+                style={{ "--card-bg": t.bg, "--card-fg": t.fg }}
+                onClick={() => onOpen(item)}
+              >
+                <span className="na-badge">New</span>
+
+                {item.image ? (
+                  <img className="na-img" src={item.image} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="na-emoji" aria-hidden="true">{emojiFor(item.section)}</span>
+                )}
+
+                <strong className="na-name">{item.name}</strong>
+                <span className="na-price">{priceLabel(item)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -1378,6 +1434,13 @@ export default function Menu() {
 
       {!q && !loading && !loadError && (
         <Hero special={special} />
+      )}
+
+      {!q && (
+        <NewArrivals
+          items={everything.map((e) => e.item).filter((i) => i.isNew && i.available).slice(0, MAX_NEW)}
+          onOpen={openSheet}
+        />
       )}
 
       {!q && popularCards.length > 0 && (

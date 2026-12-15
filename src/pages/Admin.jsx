@@ -29,6 +29,7 @@ const BLANK = {
   popular: false,
   image: "",
   pop_theme: "",
+  new_arrival: false,
   wheel: false,
   wheel_line: "",
   wheel_bg: "#fffffd",
@@ -183,6 +184,13 @@ function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCan
           {!shownImage && <p className="error">Add a photo below, otherwise a plate emoji shows on the wheel.</p>}
         </div>
       )}
+
+      <div className="check-row">
+        <label>
+          <input type="checkbox" checked={f.new_arrival} onChange={(e) => set("new_arrival", e.target.checked)} />
+          New arrival (shows in the New Arrivals row under the Popular picks)
+        </label>
+      </div>
 
       <div className="check-row">
         <label>
@@ -619,6 +627,7 @@ export default function Admin() {
       popular: f.popular,
       image,
       pop_theme: f.pop_theme || null,
+      new_arrival: !!f.new_arrival,
     };
     if (!row.name || !row.category || Number.isNaN(row.price)) {
       setErr("Name, category and price are required.");
@@ -687,6 +696,7 @@ export default function Admin() {
     popular: !!r.popular,
     image: r.image || "",
     pop_theme: r.pop_theme || "",
+    new_arrival: !!r.new_arrival,
     wheel: !!wheelFor(r),
     wheel_line: wheelFor(r)?.description || "",
     wheel_bg: wheelFor(r)?.bg || "#fffffd",
@@ -771,6 +781,7 @@ export default function Admin() {
                               {r.grp ? ` · ${r.grp}` : ""}
                               {r.premium ? " · ★ Chef's Choice" : ""}
                               {r.popular ? " · Popular pick" : ""}
+                              {r.new_arrival ? " · New Arrival" : ""}
                               {r.image ? " · Photo" : ""}
                               {wheelFor(r) ? " · Welcome wheel" : ""}
                               {r.available === false ? " · Sold out" : ""}
@@ -787,6 +798,9 @@ export default function Admin() {
                           </button>
                           <button className="btn-secondary" disabled={busy} onClick={() => toggle(r, "popular")}>
                             {r.popular ? "Remove from popular" : "Make popular"}
+                          </button>
+                          <button className="btn-secondary" disabled={busy} onClick={() => toggle(r, "new_arrival")}>
+                            {r.new_arrival ? "Remove from new" : "Mark as new"}
                           </button>
                           <button className="btn-secondary" disabled={busy} onClick={() => move(r, -1)} aria-label="Move up">▲</button>
                           <button className="btn-secondary" disabled={busy} onClick={() => move(r, 1)} aria-label="Move down">▼</button>
