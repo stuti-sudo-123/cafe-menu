@@ -1428,3 +1428,39 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .na-word span, .na-bunny, .na-spark { animation: none; }
 }
+/* ===== New Arrival: reels ===== */
+@property --ring { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes reel-ring { to { --ring: 360deg; } }
+
+.reel-wrap {
+  padding: 3px; border-radius: 26px;
+  background: conic-gradient(from var(--ring), #b7d59e, #f6dc8b, #d0e2f3, #b7d59e);
+  animation: reel-ring 5s linear infinite;
+}
+.reel {
+  position: relative; display: block; width: 168px; aspect-ratio: 9 / 16; padding: 0; border: 0;
+  overflow: hidden; border-radius: 23px; background: var(--reel-bg); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.reel-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-emoji { position: absolute; inset: 0; display: grid; place-items: center; font-size: 4rem; }
+.reel-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 34, 20, 0.8) 0%, rgba(20, 34, 20, 0) 55%); }
+.reel-badge {
+  position: absolute; top: 10px; left: 10px; padding: 4px 11px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  background: #f6dc8b; color: #5a4300;
+}
+.reel-play {
+  position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.65rem; background: rgba(255, 255, 253, 0.88); color: #456242;
+}
+.reel-caption { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; color: #fffffd; }
+.reel-name { font-family: "Fredoka", "Space Grotesk", system-ui, sans-serif; font-weight: 600; font-size: 1.15rem; line-height: 1.1; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
+.reel-price { padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 253, 0.93); color: #456242; font-weight: 600; font-size: 0.85rem; }
+.na-hint { margin: 8px 0 0; font-size: 0.8rem; opacity: 0.7; text-align: right; }
+.na-list { align-items: flex-start; }
+
+/* a dish with no price: no dotted line leading to nothing */
+.dish-line:has(.dish-price:empty) .dish-dots { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .reel-wrap { animation: none; } }

@@ -100,7 +100,7 @@ const writeCache = (key, value) => {
 };
 
 const MENU_COLUMNS =
-  "id, section, category, grp, name, description, story, price, price_text, jain, spicy, premium, available, popular, image, pop_theme, new_arrival";
+  "id, section, category, grp, name, description, story, price, price_text, jain, spicy, premium, available, popular, image, pop_theme, new_arrival, video";
 
 const LOAD_TIMEOUT_MS = 12000;
 
@@ -144,7 +144,7 @@ function buildSections(rows) {
         group.items.push({
           id: r.id,
           name: r.name,
-          price: Number(r.price),
+          price: r.price == null ? null : Number(r.price),
           priceText: r.price_text || "",
           jain: !!r.jain,
           spicy: !!r.spicy,
@@ -156,6 +156,7 @@ function buildSections(rows) {
           image: r.image || "",
           theme: r.pop_theme || "",
           isNew: !!r.new_arrival,
+          video: r.video || "",
           story: r.story || "",
         });
       });
@@ -201,7 +202,7 @@ function buildSections(rows) {
 
 // Price display.
 const priceLabel = (item) =>
-  item.priceText ? `${item.priceText}` : rupee(item.price);
+  item.priceText ? `${item.priceText}` : item.price == null ? "" : rupee(item.price);
 
 // ---- Popular card ----
 
@@ -731,9 +732,52 @@ function Credit() {
   );
 }
 
-// ---- New Arrival: a big headline with the new dishes' cards overlapping it ----
+// ---- New Arrival, in the style of Instagram reels: tall cards, a short looping video (or a photo), big captions ----
 
 const MAX_NEW = 8;
+
+// The video plays only while it is on screen (saves data and battery). With Data Saver on it stays a still picture.
+function ReelMedia({ item }) {
+  const ref = useRef(null);
+  const saveData = typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || saveData) return;
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((en) => {
+          if (en.isIntersecting) el.play().catch(() => {});
+          else el.pause();
+        }),
+      { threshold: 0.6 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [item.video, saveData]);
+
+  if (item.video) {
+    return (
+      <video
+        ref={ref}
+        className="reel-media"
+        src={item.video}
+        poster={item.image || undefined}
+        muted
+        loop
+        playsInline
+        preload="none"
+        disablePictureInPicture
+      />
+    );
+  }
+
+  if (item.image) {
+    return <img className="reel-media" src={item.image} alt="" loading="lazy" decoding="async" />;
+  }
+
+  return <span className="reel-emoji" aria-hidden="true">{emojiFor(item.section)}</span>;
+}
 
 function NewArrivals({ items, onOpen }) {
   if (!items.length) return null;
@@ -757,34 +801,35 @@ function NewArrivals({ items, onOpen }) {
       <ul className="na-list">
         {items.map((item) => {
           const t = THEMES[item.theme] || THEMES[item.world] || THEMES[THEME_KEYS[0]];
+          const price = priceLabel(item);
 
           return (
-            <li key={item.id}>
+            <li key={item.id} className="reel-wrap">
               <button
                 type="button"
-                className="na-card"
-                style={{ "--card-bg": t.bg, "--card-fg": t.fg }}
+                className="reel"
+                style={{ "--reel-bg": t.bg, "--reel-fg": t.fg }}
                 onClick={() => onOpen(item)}
+                aria-label={item.name + ": open details"}
               >
-                <span className="na-badge">New</span>
-
-                {item.image ? (
-                  <img className="na-img" src={item.image} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <span className="na-emoji" aria-hidden="true">{emojiFor(item.section)}</span>
-                )}
-
-                <strong className="na-name">{item.name}</strong>
-                <span className="na-price">{priceLabel(item)}</span>
+                <ReelMedia item={item} />
+                <span className="reel-shade" aria-hidden="true" />
+                <span className="reel-badge">New</span>
+                {item.video && <span className="reel-play" aria-hidden="true">▶</span>}
+                <span className="reel-caption">
+                  <strong className="reel-name">{item.name}</strong>
+                  {price && <span className="reel-price">{price}</span>}
+                </span>
               </button>
             </li>
           );
         })}
       </ul>
+
+      {items.length > 1 && <p className="na-hint" aria-hidden="true">Swipe for more →</p>}
     </section>
   );
 }
-
 // ---- Individual dish ----
 
 function Dish({ item, where, stats, onOpen }) {

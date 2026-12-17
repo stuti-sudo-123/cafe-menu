@@ -30,6 +30,7 @@ const BLANK = {
   image: "",
   pop_theme: "",
   new_arrival: false,
+  video: "",
   wheel: false,
   wheel_line: "",
   wheel_bg: "#fffffd",
@@ -40,6 +41,8 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
 
 // "the slow race" -> "The Slow Race": every word starts with a capital letter (used for captions, categories and groups)
 const titleCase = (s) => s.replace(/(^|[\s(\-/])([a-z])/g, (m, pre, ch) => pre + ch.toUpperCase());
+
+const MAX_VIDEO = 15 * 1024 * 1024; // a short clip, up to 15 MB (about 5 MB is plenty for 8 seconds)
 
 const NOT_ALLOWED = "You're not allowed to change the menu. Check the admin email you put in the SQL.";
 
@@ -83,7 +86,12 @@ function Login() {
 function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCancel }) {
   const [f, setF] = useState(initial);
   const [file, setFile] = useState(null);
+  const [vfile, setVfile] = useState(null); // a short video chosen from the computer
   const set = (key, value) => setF((prev) => ({ ...prev, [key]: value }));
+
+  const vpreview = useMemo(() => (vfile ? URL.createObjectURL(vfile) : null), [vfile]);
+  useEffect(() => () => vpreview && URL.revokeObjectURL(vpreview), [vpreview]);
+  const shownVideo = vpreview || f.video;
 
   // small preview of a picture chosen from the computer
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -94,7 +102,7 @@ function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCan
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSave(f, file);
+        onSave(f, file, vfile);
       }}
     >
       <label>Part</label>
@@ -125,8 +133,8 @@ function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCan
       <label>Story (optional): a few lines shown when a customer taps the dish</label>
       <textarea rows={3} value={f.story} onChange={(e) => set("story", e.target.value)} />
 
-      <label>Price</label>
-      <input type="number" min="0" step="1" value={f.price} onChange={(e) => set("price", e.target.value)} required />
+      <label>Price (optional: leave it empty to show the dish without a price)</label>
+      <input type="number" min="0" step="1" value={f.price} onChange={(e) => set("price", e.target.value)} />
 
       <label>Price text (optional): for two prices, e.g. 160 / 170 (hot / iced)</label>
       <input value={f.price_text} onChange={(e) => set("price_text", e.target.value)} maxLength={20} />
@@ -214,6 +222,23 @@ function DishForm({ initial, categories, groups, wheelReady, busy, onSave, onCan
           {shownImage && (
             <button type="button" className="btn-secondary" onClick={() => { setFile(null); set("image", ""); }}>
               Remove picture
+            </button>
+          )}
+
+          <label style={{ marginTop: 12 }}>Video (optional: a short looping clip for the New Arrival row, 5 to 10 seconds, no sound needed)</label>
+          {shownVideo && <video className="pop-preview" src={shownVideo} muted loop playsInline controls />}
+          <input type="file" accept="video/mp4,video/webm" onChange={(e) => setVfile(e.target.files?.[0] || null)} />
+          <label>Or a video address, e.g. /videos/cloud-cake.mp4 (best: put the file in the project's public/videos folder)</label>
+          <input
+            value={f.video}
+            onChange={(e) => {
+              setVfile(null);
+              set("video", e.target.value);
+            }}
+          />
+          {shownVideo && (
+            <button type="button" className="btn-secondary" onClick={() => { setVfile(null); set("video", ""); }}>
+              Remove video
             </button>
           )}
 
@@ -584,7 +609,7 @@ export default function Admin() {
     return true;
   }
 
-  async function save(f, file) {
+  async function save(f, file, vfile) {
     if (file && file.size > MAX_ORIGINAL) {
       setErr("That photo is bigger than 15 MB. Please choose a smaller one.");
       return;
@@ -611,6 +636,26 @@ export default function Admin() {
       }
       image = supabase.storage.from("menu-images").getPublicUrl(path).data.publicUrl;
     }
+    let video = f.video.trim() || null;
+    if (vfile) {
+      if (vfile.size > MAX_VIDEO) {
+        setErr("That video is bigger than 15 MB. Please use a shorter or smaller clip.");
+        return;
+      }
+      setBusy(true);
+      setErr("");
+      const ext = (vfile.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `video/${Date.now()}-${slug(f.name)}.${ext}`;
+      const { error: vError } = await supabase.storage
+        .from("menu-images")
+        .upload(path, vfile, { contentType: vfile.type || "video/mp4", cacheControl: "31536000" });
+      if (vError) {
+        setBusy(false);
+        setErr("Couldn't upload the video: " + vError.message);
+        return;
+      }
+      video = supabase.storage.from("menu-images").getPublicUrl(path).data.publicUrl;
+    }
     const row = {
       section: f.section,
       category: titleCase(f.category.trim()),
@@ -618,7 +663,7 @@ export default function Admin() {
       name: f.name.trim(),
       description: f.description.trim(),
       story: f.story.trim(),
-      price: Number(f.price),
+      price: f.price === "" || f.price == null ? null : Number(f.price),
       price_text: f.price_text.trim() || null,
       jain: f.jain,
       spicy: f.spicy,
@@ -628,9 +673,10 @@ export default function Admin() {
       image,
       pop_theme: f.pop_theme || null,
       new_arrival: !!f.new_arrival,
+      video,
     };
-    if (!row.name || !row.category || Number.isNaN(row.price)) {
-      setErr("Name, category and price are required.");
+    if (!row.name || !row.category || (row.price !== null && Number.isNaN(row.price))) {
+      setErr("Name and category are required, and the price must be a number (or empty).");
       return;
     }
     let ok;
@@ -697,6 +743,7 @@ export default function Admin() {
     image: r.image || "",
     pop_theme: r.pop_theme || "",
     new_arrival: !!r.new_arrival,
+    video: r.video || "",
     wheel: !!wheelFor(r),
     wheel_line: wheelFor(r)?.description || "",
     wheel_bg: wheelFor(r)?.bg || "#fffffd",
@@ -783,6 +830,7 @@ export default function Admin() {
                               {r.popular ? " · Popular pick" : ""}
                               {r.new_arrival ? " · New Arrival" : ""}
                               {r.image ? " · Photo" : ""}
+                              {r.video ? " · Video" : ""}
                               {wheelFor(r) ? " · Welcome wheel" : ""}
                               {r.available === false ? " · Sold out" : ""}
                             </span>
