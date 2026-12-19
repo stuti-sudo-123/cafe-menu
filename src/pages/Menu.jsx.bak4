@@ -1426,11 +1426,14 @@ export default function Menu() {
                         ? "true"
                         : undefined
                     }
-                    onClick={() =>
-                      goTo(
-                        `cat-${activePart.id}-${c.id}`
-                      )
-                    }
+onClick={() => {
+  trackEvent("category_click", {
+    section_name: activePart.label,
+    category_name: c.label,
+  });
+
+  goTo(`cat-${activePart.id}-${c.id}`);
+}}
                   >
                     {c.label}
                   </button>

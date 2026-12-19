@@ -7,6 +7,17 @@ import "@fontsource/fredoka/latin-600.css"; // the rounded, friendly font for th
 import Gallery from "../Gallery.jsx";
 import DishReviews, { StarRow } from "../DishReviews.jsx";
 
+// ---- Google Analytics tracking ----
+
+const trackEvent = (eventName, parameters = {}) => {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.gtag === "function"
+  ) {
+    window.gtag("event", eventName, parameters);
+  }
+};
+
 // prices are shown as plain amounts, with no currency sign
 const rupee = (n) => `${n}`;
 
@@ -668,14 +679,19 @@ function GuestReviews({ reviews, onOpenDish }) {
       />
 
       <p className="gr-actions">
-        <a
-          className="gr-google"
-          href={GOOGLE_REVIEWS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Read our reviews on Google
-        </a>
+<a
+  className="gr-google"
+  href={GOOGLE_REVIEWS_URL}
+  target="_blank"
+  rel="noopener noreferrer"
+  onClick={() => {
+    trackEvent("google_reviews_click", {
+      source: "menu_reviews",
+    });
+  }}
+>
+  Read our reviews on Google
+</a>
       </p>
     </section>
   );
@@ -1001,6 +1017,21 @@ export default function Menu() {
   const [attempt, setAttempt] = useState(0);
 
   const [search, setSearch] = useState("");
+  // ---- Track menu searches ----
+
+useEffect(() => {
+  const query = search.trim();
+
+  if (query.length < 2) return;
+
+  const timer = setTimeout(() => {
+    trackEvent("menu_search", {
+      search_term: query,
+    });
+  }, 800);
+
+  return () => clearTimeout(timer);
+}, [search]);
 
   const [special, setSpecial] = useState(
     () => readCache(SPECIAL_CACHE)
@@ -1012,10 +1043,16 @@ export default function Menu() {
     () => readCache(REVIEWS_CACHE) || []
   );
 
-  const openSheet = useCallback(
-    (item) => setSheetItem(item),
-    []
-  );
+const openSheet = useCallback((item) => {
+  trackEvent("dish_view", {
+    dish_name: item.name,
+    section: item.section || "",
+    category: item.catLabel || "",
+    price: item.price ?? null,
+  });
+
+  setSheetItem(item);
+}, []);
 
   const closeSheet = useCallback(
     () => setSheetItem(null),
@@ -1576,9 +1613,13 @@ export default function Menu() {
                     aria-pressed={
                       s.id === activePart.id
                     }
-                    onClick={() =>
-                      goTo(`part-${s.id}`)
-                    }
+onClick={() => {
+  trackEvent("section_click", {
+    section_name: s.label,
+  });
+
+  goTo(`part-${s.id}`);
+}}
                   >
                     {s.label}
                   </button>
@@ -1599,11 +1640,14 @@ export default function Menu() {
                         ? "true"
                         : undefined
                     }
-                    onClick={() =>
-                      goTo(
-                        `cat-${activePart.id}-${c.id}`
-                      )
-                    }
+onClick={() => {
+  trackEvent("category_click", {
+    section_name: activePart.label,
+    category_name: c.label,
+  });
+
+  goTo(`cat-${activePart.id}-${c.id}`);
+}}
                   >
                     {c.label}
                   </button>
