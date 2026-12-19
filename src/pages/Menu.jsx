@@ -916,6 +916,77 @@ function Dish({ item, where, stats, onOpen }) {
 // MAIN MENU COMPONENT
 // ============================================================
 
+// ---- Search: dish names, descriptions AND category / group / section names ----
+// (guests often don't know the dish names, but they know they want "coffee", "pizza" or "dessert")
+
+// Words guests use that the menu calls something else. Add more here whenever the café hears one.
+const SEARCH_ALIASES = {
+  drink: "beverages",
+  drinks: "beverages",
+  beverage: "beverages",
+  sweet: "desserts",
+  sweets: "desserts",
+  dessert: "desserts",
+  snack: "bites",
+  snacks: "bites",
+  starter: "bites",
+  starters: "bites",
+};
+
+// "cookies" also finds "cookie", "sandwiches" also finds "sandwich", and so on
+const wordForms = (w) => {
+  const forms = new Set([w]);
+  if (SEARCH_ALIASES[w]) forms.add(SEARCH_ALIASES[w]);
+  if (w.length > 3 && w.endsWith("ies")) forms.add(w.slice(0, -3) + "y");
+  if (w.length > 3 && w.endsWith("es")) forms.add(w.slice(0, -2));
+  if (w.length > 3 && w.endsWith("s")) forms.add(w.slice(0, -1));
+  return [...forms];
+};
+
+function searchMenu(everything, q) {
+  const words = q.split(/\s+/).filter(Boolean);
+  const strict = []; // dishes where EVERY word typed was found
+  const loose = [];  // dishes where at least one word was found (used only if nothing matches every word)
+
+  everything.forEach((entry) => {
+    const { item, where } = entry;
+    const name = item.name.toLowerCase();
+    const place = (where + " " + (item.catLabel || "") + " " + (item.groupName || "")).toLowerCase();
+    const extra = [
+      item.desc,
+      item.jain ? "jain" : "",
+      item.spicy ? "spicy" : "",
+      item.chef ? "chef recommendation chef's choice" : "",
+      item.isNew ? "new arrival" : "",
+      item.popular ? "popular" : "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    let score = 0;
+    let found = 0;
+    for (const w of words) {
+      const forms = wordForms(w);
+      const inName = forms.some((f) => name.includes(f));
+      const inPlace = forms.some((f) => place.includes(f));
+      const inExtra = forms.some((f) => extra.includes(f));
+      if (!inName && !inPlace && !inExtra) continue;
+      found++;
+      // best first: name starts with it, then name contains it, then category / section, then description
+      score += inName ? (forms.some((f) => name.startsWith(f)) ? 0 : 1) : inPlace ? 2 : 3;
+    }
+    if (found === 0) return;
+    const row = { entry, score, found, order: strict.length + loose.length };
+    (found === words.length ? strict : loose).push(row);
+  });
+
+  // "iced coffee" finds no dish with both words, so it falls back to dishes with either word (coffee first)
+  const list = strict.length ? strict : loose;
+  return list
+    .sort((a, b) => b.found - a.found || a.score - b.score || a.order - b.order)
+    .map((r) => r.entry);
+}
+
 export default function Menu() {
   const [rows, setRows] = useState(
     () => readCache(MENU_CACHE) || []
@@ -1107,13 +1178,7 @@ export default function Menu() {
 
   const q = search.trim().toLowerCase();
 
-  const results = q
-    ? everything.filter(
-        ({ item }) =>
-          item.name.toLowerCase().includes(q) ||
-          item.desc.toLowerCase().includes(q)
-      )
-    : [];
+  const results = q ? searchMenu(everything, q) : [];
 
   // ---- Popular picks ----
 
@@ -1423,7 +1488,7 @@ export default function Menu() {
         </svg>
 
         <input
-          placeholder="Search the menu"
+          placeholder="Search dishes or categories"
           aria-label="Search the menu"
           enterKeyHint="search"
           value={search}
@@ -1565,7 +1630,7 @@ export default function Menu() {
                 </ul>
               ) : (
                 <p className="menu-empty">
-                  Nothing matches “{search}”.
+                  Nothing matches “{search}”. Try a category, like coffee, pizza or desserts.
                 </p>
               )
             ) : (
