@@ -1463,4 +1463,40 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 /* a dish with no price: no dotted line leading to nothing */
 .dish-line:has(.dish-price:empty) .dish-dots { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .reel-wrap { animation: none; } }
+/* ===== Chef's Choice, in the site's own style: thin green outline, soft green tint, no gold ===== */
+.dish-pick,
+.sheet-pick {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: transparent !important;
+  background-image: none !important;
+  border: 1.5px solid var(--page-fg);
+  color: var(--page-fg) !important;
+  -webkit-text-fill-color: var(--page-fg) !important;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+.sheet-pick {
+  color: var(--sheet-fg, #456242) !important;
+  -webkit-text-fill-color: var(--sheet-fg, #456242) !important;
+  border-color: var(--sheet-fg, #456242);
+  margin-bottom: 8px;
+}
+
+/* the row gets the same soft green tint as the GST note, and the name a little more weight */
+.dish:has(.dish-pick) {
+  background: rgba(69, 98, 66, 0.07);
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px rgba(69, 98, 66, 0.07);   /* looks like padding, doesn't move the text */
+}
+.dish:has(.dish-pick) .dish-name { font-weight: 600; }
