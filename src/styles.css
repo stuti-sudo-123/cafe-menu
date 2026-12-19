@@ -1463,3 +1463,15 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 /* a dish with no price: no dotted line leading to nothing */
 .dish-line:has(.dish-price:empty) .dish-dots { display: none; }
 
+.gst-note {
+  margin: 6px 0 10px;
+  padding: 0;
+  padding-top: 8px;
+  background: none;           /* no pill, no tint */
+  border-radius: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
